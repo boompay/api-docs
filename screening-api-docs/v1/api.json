@@ -4950,7 +4950,8 @@
                   },
                   "refund_amount": {
                     "type": "number",
-                    "description": "Optional partial refund amount. If not specified, full refund is processed when refund is true"
+                    "description": "Optional partial refund amount in US dollars, not cents: 25.5 refunds $25.50. Must be greater than 0 and no more than the fee the applicant paid. If not specified, full refund is processed when refund is true",
+                    "example": 25.5
                   },
                   "cancel_application": {
                     "type": "boolean",
