@@ -20723,28 +20723,6 @@
           "name"
         ]
       },
-      "ShowingSurveyResponse": {
-        "type": "object",
-        "required": [
-          "submitted_at",
-          "answers"
-        ],
-        "properties": {
-          "submitted_at": {
-            "type": "string",
-            "format": "date-time",
-            "example": "2026-10-14T19:05:12Z",
-            "description": "When the lead submitted the survey."
-          },
-          "answers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ShowingSurveyAnswer"
-            },
-            "description": "One entry per question the lead was shown, in survey order. A skipped optional question is included with `answer` `null`; a follow-up question the lead's answers never showed is left out. Same entries as the `post_showing_survey_received` webhook, plus `hidden_from_owner`."
-          }
-        }
-      },
       "ShowingSurveyAnswer": {
         "type": "object",
         "required": [
@@ -20954,12 +20932,26 @@
           },
           "survey_response": {
             "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ShowingSurveyResponse"
-              }
-            ],
             "nullable": true,
+            "required": [
+              "submitted_at",
+              "answers"
+            ],
+            "properties": {
+              "submitted_at": {
+                "type": "string",
+                "format": "date-time",
+                "example": "2026-10-14T19:05:12Z",
+                "description": "When the lead submitted the survey."
+              },
+              "answers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ShowingSurveyAnswer"
+                },
+                "description": "One entry per question the lead was shown, in survey order. A skipped optional question is included with `answer` `null`; a follow-up question the lead's answers never showed is left out. Same entries as the `post_showing_survey_received` webhook, plus `hidden_from_owner`."
+              }
+            },
             "description": "The lead's post-showing survey answers. `null` when the lead has not submitted the survey for this showing (for example the Listing Template has no survey, the lead did not answer it, or the tour has not happened)."
           },
           "created_at": {
