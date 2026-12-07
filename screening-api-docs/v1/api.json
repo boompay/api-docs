@@ -955,7 +955,7 @@
       "post": {
         "operationId": "PropertiesController_create",
         "summary": "Create a new property",
-        "description": "Creates a property. A unit in `units[]` that breaks the listing and waitlist rules is reported in a `422` `invalid_units` response, with `error` set to `listed_requires_available_for_application`, `waitlist_requirements_not_met` or `waitlist_requires_boom_crm`. See Create a new unit for the rules.",
+        "description": "Creates a property. A unit in `units[]` that breaks the listing and waitlist rules is reported in a `422` `invalid_units` response, with `error` set to `listed_requires_available_for_application` or `waitlist_requires_boom_crm`. See Create a new unit for the rules.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -2074,7 +2074,7 @@
       "post": {
         "operationId": "UnitsController_create",
         "summary": "Create a new unit",
-        "description": "Creates a unit. The same listing and waitlist rules apply as in Update a unit: `listed: true` with `available_for_application: false` returns `422` (`listed_requires_available_for_application`), `waitlist: true` on a unit that is not occupied or has no future available date returns `422` (`waitlist_requirements_not_met`), and `waitlist: true` on a company without Boom CRM returns `422` (`waitlist_requires_boom_crm`). No unit is created when the request is rejected.",
+        "description": "Creates a unit. The same listing and waitlist rules apply as in Update a unit: `listed: true` with `available_for_application: false` returns `422` (`listed_requires_available_for_application`), and `waitlist: true` on a company without Boom CRM returns `422` (`waitlist_requires_boom_crm`). No unit is created when the request is rejected.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -2147,17 +2147,6 @@
                         "message": "A listed unit must be available for application",
                         "status": 422,
                         "code": "listed_requires_available_for_application",
-                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
-                      }
-                    }
-                  },
-                  "waitlist_requirements_not_met": {
-                    "summary": "waitlist true on a unit that is not occupied or has no future available date",
-                    "value": {
-                      "error": {
-                        "message": "A waitlisted unit must be occupied or have a future available date",
-                        "status": 422,
-                        "code": "waitlist_requirements_not_met",
                         "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
                       }
                     }
@@ -2381,7 +2370,7 @@
       "patch": {
         "operationId": "UnitsController_update",
         "summary": "Update a unit",
-        "description": "Changes fields on one unit; fields left out stay unchanged. A deleted unit, or a unit whose property is deleted, returns `404` and nothing is saved.\n\n`listed`, `waitlist` and `available_for_application` are linked:\n\n- Setting `listed` to `true` on a unit that is not available for application also turns on `available_for_application`. Sending `listed: true` together with `available_for_application: false` returns `422` with code `listed_requires_available_for_application`.\n- Setting `available_for_application` to `false` unlists the unit. Setting it to `true` does not change `listed`.\n- Changing `available_for_application` also turns the unit's magic link on or off to match.\n- `waitlist` can be turned on only when, after the request, the unit is occupied and has no available date, or has an available date after today in the property's local time. An occupied unit whose available date is today or in the past does not qualify. Otherwise the request returns `422` with code `waitlist_requirements_not_met`. The rule is checked against the new values when the same request also changes `available_at` or `occupied`. Sending `waitlist: true` again on a unit that is already waitlisted, without changing `occupied` or `available_at`, is not checked again.\n- `waitlist` can be turned on only when the company has Boom CRM turned on. Otherwise the request returns `422` with code `waitlist_requires_boom_crm`.\n\nTurning on `listed` also turns on `available_for_application`, and setting `available_for_application` to `false` also unlists the unit. If the property management system (PMS) controls the field that would be changed this way, the request returns `422` with code `pms_controlled_fields` naming that field. Send `pms_overrides.<field>: false` for both fields to make the change.\n\nA `422` saves nothing from the request.",
+        "description": "Changes fields on one unit; fields left out stay unchanged. A deleted unit, or a unit whose property is deleted, returns `404` and nothing is saved.\n\n`listed`, `waitlist` and `available_for_application` are linked:\n\n- Setting `listed` to `true` on a unit that is not available for application also turns on `available_for_application`. Sending `listed: true` together with `available_for_application: false` returns `422` with code `listed_requires_available_for_application`.\n- Setting `available_for_application` to `false` unlists the unit. Setting it to `true` does not change `listed`.\n- Changing `available_for_application` also turns the unit's magic link on or off to match.\n- `waitlist` can be turned on only when the company has Boom CRM turned on. Otherwise the request returns `422` with code `waitlist_requires_boom_crm`.\n\nTurning on `listed` also turns on `available_for_application`, and setting `available_for_application` to `false` also unlists the unit. If the property management system (PMS) controls the field that would be changed this way, the request returns `422` with code `pms_controlled_fields` naming that field. Send `pms_overrides.<field>: false` for both fields to make the change.\n\nA `422` saves nothing from the request.",
         "parameters": [
           {
             "name": "id",
@@ -2433,17 +2422,6 @@
                         "message": "A listed unit must be available for application",
                         "status": 422,
                         "code": "listed_requires_available_for_application",
-                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
-                      }
-                    }
-                  },
-                  "waitlist_requirements_not_met": {
-                    "summary": "waitlist true on a unit that is not occupied or has no future available date",
-                    "value": {
-                      "error": {
-                        "message": "A waitlisted unit must be occupied or have a future available date",
-                        "status": 422,
-                        "code": "waitlist_requirements_not_met",
                         "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
                       }
                     }
@@ -13290,7 +13268,7 @@
           "waitlist": {
             "type": "boolean",
             "example": false,
-            "description": "The unit shows as Coming Soon. It can be turned on only for an occupied unit with no available date, or with an available date after today in the property's local time."
+            "description": "The unit shows as Coming Soon. It can be turned on only when the company has Boom CRM turned on (`waitlist_requires_boom_crm`)."
           },
           "available_for_application": {
             "type": "boolean",
@@ -13644,7 +13622,7 @@
           "waitlist": {
             "type": "boolean",
             "example": false,
-            "description": "The unit shows as Coming Soon. It can be turned on only for an occupied unit with no available date, or with an available date after today in the property's local time."
+            "description": "The unit shows as Coming Soon. It can be turned on only when the company has Boom CRM turned on (`waitlist_requires_boom_crm`)."
           },
           "available_for_application": {
             "type": "boolean",
@@ -13739,7 +13717,7 @@
           },
           "waitlist": {
             "type": "boolean",
-            "description": "`true` shows the unit as Coming Soon. After the request the unit must be occupied with no available date, or have an available date after today in the property's local time; otherwise `422` (`waitlist_requirements_not_met`). When the same request changes `available_at` or `occupied`, the new values are checked. Turning waitlist on requires the company to have Boom CRM turned on; otherwise `422` (`waitlist_requires_boom_crm`)."
+            "description": "`true` shows the unit as Coming Soon. Turning waitlist on requires the company to have Boom CRM turned on; otherwise `422` (`waitlist_requires_boom_crm`)."
           },
           "available_for_application": {
             "type": "boolean",
