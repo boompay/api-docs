@@ -30,6 +30,7 @@ Some codes add fields:
 - `POST /partner/v1/customers/check` adds `details`, a map of field → reason.
 - `pms_controlled_fields` adds `fields`, the refused fields named like the `pms_overrides` keys: a pet change is listed as `cats_allowed`, `dogs_allowed` or `dog_size`, and an owner change as `property_owner_name`, `property_owner_email` or `property_owner_phone`.
 - `unknown_amenities` adds `amenities`, the names that match no amenity.
+- `single_family_without_unit` adds `fields`, the refused fields (`description`, `amenities`).
 - `invalid_units` (v2 only) adds `fields`, each refused unit once as `units[<index>]`, and `errors`, one `{ field, error }` item per failed check (so a unit that fails two checks appears twice), with `amenities` on an `unknown_amenities` item.
 
 ## Error codes
@@ -57,6 +58,7 @@ Some codes add fields:
 | 422 | `tag_not_found` | A tag was deleted in the Portal while the request was adding it. Retry the request. |
 | 422 | `pms_controlled_fields` | An update to a property or unit synced from a PMS changes fields the PMS controls (PMS sync on in `pms_overrides`, and the PMS has sent a value). `fields` lists each one and nothing in the request is saved. Send `pms_overrides` with `false` for those fields to change them. `external_id` of a unit with a `pms_id`, and in v2 of a property with one, always follows the PMS and has no override key, so it can't be changed through the API; v1 still lets partners whose PMS units come through integration credentials change a unit's. A unit's `waitlist` is the same when the PMS fills it through a custom field (UDF) mapping. |
 | 422 | `unknown_amenities` | An amenity name matches none of Boom's amenities or your own. `amenities` lists those names; nothing is saved and no amenity is created. |
+| 422 | `single_family_without_unit` | Create or Update a single-family property: a single-family property keeps its `description` and `amenities` on its only unit, and the property has no unit to hold them (Create with `units` empty or, in v1, with every unit skipped; Update of a property with no unit, including one the same request makes single family). `fields` lists them; nothing is saved. Add the unit first, or send them on the unit. An unchanged `description` or an empty `amenities` list is accepted. |
 | 422 | `unknown_prescreening_template` | `prescreening_template_id` names no pre-screening template of your account. |
 | 422 | `invalid_custom_button_link` | `custom_button_link` of a property is not a valid `http` or `https` URL. |
 | 422 | `owner_name_required` | v2: an `owner` with `email` or `phone` but no `name`, on a property that has no owner name yet. Nothing is saved. |

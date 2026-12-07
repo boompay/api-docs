@@ -1038,7 +1038,7 @@
             }
           },
           "422": {
-            "description": "A business rule refused the request and nothing was created: an amenity name matches no amenity (the message lists those names), or units in `units` break a business rule (code `invalid_units`: `fields` lists them as `units[<index>]`, counting from 0, and each item of `errors` gives `field` and the `error` code, plus `amenities` with the unmatched names for `unknown_amenities`). A new property has no PMS ID, so `pms_controlled_fields` never applies here.",
+            "description": "A business rule refused the request and nothing was created: an amenity name matches no amenity (the message lists those names), or units in `units` break a business rule (code `invalid_units`: `fields` lists them as `units[<index>]`, counting from 0, and each item of `errors` gives `field` and the `error` code, plus `amenities` with the unmatched names for `unknown_amenities`). Code `single_family_without_unit`: a single-family property keeps its `description` and `amenities` on its unit, so a request that sends them with no unit to hold them (`units` empty) is refused; `fields` lists them. A new property has no PMS ID, so `pms_controlled_fields` never applies here.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1053,6 +1053,20 @@
                         "code": "unknown_amenities",
                         "amenities": [
                           "Rooftop deck"
+                        ],
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "single_family_without_unit": {
+                    "value": {
+                      "error": {
+                        "message": "A single-family property keeps its description and amenities on its unit; add the unit first",
+                        "status": 422,
+                        "code": "single_family_without_unit",
+                        "fields": [
+                          "description",
+                          "amenities"
                         ],
                         "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
                       }
@@ -1291,7 +1305,7 @@
       "patch": {
         "operationId": "PropertiesController_update",
         "summary": "Update a property",
-        "description": "Send only the fields that change. `owner` takes the same `{name, email, phone}` object as the response; `owner_name` is still accepted but deprecated, and `owner` is used when both are sent. `property_group`, `pms_id`, `listing_url` and `listing_fraud_monitoring_enabled` are read only and ignored when sent: move a property between groups and turn fraud monitoring on or off in the Portal.\n\n**PMS-controlled fields.** On a property with a `pms_id`, a field is controlled by the PMS when its PMS sync is on (`pms_overrides.<field>` is `true`) and the PMS has sent a value for it. A request that changes such a field is refused as a whole with `422` and code `pms_controlled_fields`; `fields` lists every refused field and nothing in the request is saved. Sending the current value is not a change. To change the field, send `pms_overrides: {\"<field>\": false}`, in the same request as the new value or before it. Send `true` to give the field back to the PMS; Boom restores the last value the PMS sent. For `description`, a single-family property gets back its unit's last PMS description; a multi-family property keeps no PMS copy, so its current text stays until the PMS sends a new one.\n\nThe rule covers every field, including `name`, `address`, `market` and the owner. In v1 a change to one of those four turns its PMS sync off and saves instead. `property_type`, `custom_button_link` and `prescreening_template_id` are never written by the PMS and can always be changed. `external_id` always follows the PMS on a property with a `pms_id`: every sync writes it back and it has no `pms_overrides` key, so a change is refused with `422` `pms_controlled_fields` and `fields` `[\"external_id\"]`; sending the current value is accepted. v1 still saves a changed `external_id`.\n\nOn a single-family property, `description`, `amenities` and `pet_policy` are shared with its only unit: changing them here changes the unit too, and the other way round.",
+        "description": "Send only the fields that change. `owner` takes the same `{name, email, phone}` object as the response; `owner_name` is still accepted but deprecated, and `owner` is used when both are sent. `property_group`, `pms_id`, `listing_url` and `listing_fraud_monitoring_enabled` are read only and ignored when sent: move a property between groups and turn fraud monitoring on or off in the Portal.\n\n**PMS-controlled fields.** On a property with a `pms_id`, a field is controlled by the PMS when its PMS sync is on (`pms_overrides.<field>` is `true`) and the PMS has sent a value for it. A request that changes such a field is refused as a whole with `422` and code `pms_controlled_fields`; `fields` lists every refused field and nothing in the request is saved. Sending the current value is not a change. To change the field, send `pms_overrides: {\"<field>\": false}`, in the same request as the new value or before it. Send `true` to give the field back to the PMS; Boom restores the last value the PMS sent. Sending `true` for a field that already follows the PMS changes nothing, so a GET body sent back as is never undoes a hand edit. For `description`, a single-family property gets back its unit's last PMS description; a multi-family property keeps no PMS copy, so its current text stays until the PMS sends a new one.\n\nThe rule covers every field, including `name`, `address`, `market` and the owner. In v1 a change to one of those four turns its PMS sync off and saves instead. `property_type`, `custom_button_link` and `prescreening_template_id` are never written by the PMS and can always be changed. `external_id` always follows the PMS on a property with a `pms_id`: every sync writes it back and it has no `pms_overrides` key, so a change is refused with `422` `pms_controlled_fields` and `fields` `[\"external_id\"]`; sending the current value is accepted. v1 still saves a changed `external_id`.\n\nOn a single-family property, `description`, `amenities` and `pet_policy` are shared with its only unit: changing them here changes the unit too, and the other way round.",
         "parameters": [
           {
             "name": "id",
@@ -1389,7 +1403,7 @@
             }
           },
           "422": {
-            "description": "The request was refused and nothing was saved. Code `pms_controlled_fields`: the request changes fields the PMS controls, listed in `fields` (see the operation description). Also returned when an amenity name matches no amenity; the message lists those names.",
+            "description": "The request was refused and nothing was saved. Code `pms_controlled_fields`: the request changes fields the PMS controls, listed in `fields` (see the operation description). Also returned when an amenity name matches no amenity; the message lists those names. Code `single_family_without_unit`: the property is (or this request makes it) single family and has no unit, so a changed `description` or a non-empty `amenities` has nowhere to go; `fields` lists them.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1417,6 +1431,20 @@
                         "code": "unknown_amenities",
                         "amenities": [
                           "Rooftop deck"
+                        ],
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "single_family_without_unit": {
+                    "value": {
+                      "error": {
+                        "message": "A single-family property keeps its description and amenities on its unit; add the unit first",
+                        "status": 422,
+                        "code": "single_family_without_unit",
+                        "fields": [
+                          "description",
+                          "amenities"
                         ],
                         "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
                       }
@@ -2462,7 +2490,7 @@
       "patch": {
         "operationId": "UnitsController_update",
         "summary": "Update a unit",
-        "description": "Changes fields on one unit; fields left out stay unchanged. A deleted unit, or a unit whose property is deleted, returns `404` and nothing is saved. `unit_type`, `pms_id` and `listing_url` are read only and ignored when sent. `\"available_at\": null` clears the available date (v1 ignores it).\n\n**PMS-controlled fields.** A unit with a `pms_id` accepts changes to every field the PMS does not control. A field is controlled by the PMS when its PMS sync is on (`pms_overrides.<field>` is `true`) and the PMS has sent a value for it; a field whose sync is on but that the PMS never sent can be changed, except `manufacturer`, `model_name` and `manufactured_date` (the PMS sync keeps no copy of them, so any current value counts as sent by the PMS) and fields a listing sync source owns. A unit created by a listing sync source has no `pms_id` but follows the same rule for the fields that source owns. `external_id` always follows the PMS: changing it is always refused, and it has no `pms_overrides` key, so it can't be taken off the PMS. `waitlist` is refused the same way only when the unit's PMS fills it through a custom field (UDF) mapping; otherwise it can be changed. The rule covers every unit with a `pms_id`, including those of a partner connected to its PMS only through integration credentials (v1 still lets such a partner change the unit fields Update a unit accepted before). A request that changes a PMS-controlled field is refused as a whole with `422` and code `pms_controlled_fields`; `fields` lists every refused field and nothing in the request is saved. Sending the current value is not a change. To change the field, send `pms_overrides: {\"<field>\": false}`, in the same request as the new value or before it. Send `true` to give the field back to the PMS; Boom restores the last value the PMS sent where it keeps a copy; `manufacturer`, `model_name`, `manufactured_date`, `listed` and `available_for_application` keep their current value until the next sync.\n\nA partner whose properties come from a PMS but who doesn't use BoomScreen can't update units through the API: the request is refused with `400` `Can't update unit`.",
+        "description": "Changes fields on one unit; fields left out stay unchanged. A deleted unit, or a unit whose property is deleted, returns `404` and nothing is saved. `unit_type`, `pms_id` and `listing_url` are read only and ignored when sent. `\"available_at\": null` clears the available date (v1 ignores it).\n\n**PMS-controlled fields.** A unit with a `pms_id` accepts changes to every field the PMS does not control. A field is controlled by the PMS when its PMS sync is on (`pms_overrides.<field>` is `true`) and the PMS has sent a value for it; a field whose sync is on but that the PMS never sent can be changed, except `manufacturer`, `model_name` and `manufactured_date` (the PMS sync keeps no copy of them, so any current value counts as sent by the PMS) and fields a listing sync source owns. A unit created by a listing sync source has no `pms_id` but follows the same rule for the fields that source owns. `external_id` always follows the PMS: changing it is always refused, and it has no `pms_overrides` key, so it can't be taken off the PMS. `waitlist` is refused the same way only when the unit's PMS fills it through a custom field (UDF) mapping; otherwise it can be changed. The rule covers every unit with a `pms_id`, including those of a partner connected to its PMS only through integration credentials (v1 still lets such a partner change the unit fields Update a unit accepted before). A request that changes a PMS-controlled field is refused as a whole with `422` and code `pms_controlled_fields`; `fields` lists every refused field and nothing in the request is saved. Sending the current value is not a change. To change the field, send `pms_overrides: {\"<field>\": false}`, in the same request as the new value or before it. Send `true` to give the field back to the PMS; Boom restores the last value the PMS sent where it keeps a copy; `manufacturer`, `model_name`, `manufactured_date`, `listed` and `available_for_application` keep their current value until the next sync. Sending `true` for a field that already follows the PMS changes nothing, so a GET body sent back as is never undoes a hand edit.\n\nA partner whose properties come from a PMS but who doesn't use BoomScreen can't update units through the API: the request is refused with `400` `Can't update unit`.",
         "parameters": [
           {
             "name": "id",
@@ -20358,7 +20386,7 @@
       "PmsOverrides": {
         "type": "object",
         "nullable": true,
-        "description": "PMS sync of each field, or `null` when the record has no `pms_id`. A unit created by a listing sync source has an object here even without a `pms_id`, for the fields that source owns. `true`: the field follows the PMS, and once the PMS has sent a value for it, a request that changes it is refused with `422` `pms_controlled_fields`. `false`: the field was edited by hand and the PMS sync no longer writes it. Keys are listed in `PropertyPmsOverridesInput` and `UnitPmsOverridesInput`; the pet policy uses `cats_allowed`, `dogs_allowed` (and `dog_size` on a unit), not `pet_policy`. A unit's `external_id` and `waitlist` have no key: on a unit with a `pms_id`, `external_id` always follows the PMS, and `waitlist` does when the PMS fills it through a custom field (UDF) mapping. In v1, partners whose PMS units come through integration credentials can still change a unit's `external_id`. In v2, a property's `external_id` with a `pms_id` also has no key and always follows the PMS. Change a setting with `pms_overrides` in Update.",
+        "description": "PMS sync of each field, or `null` when the record has no `pms_id`. A unit created by a listing sync source has an object here even without a `pms_id`, for the fields that source owns. `true`: the field follows the PMS, and once the PMS has sent a value for it, a request that changes it is refused with `422` `pms_controlled_fields`. `false`: the field was edited by hand and the PMS sync no longer writes it. On a single-family property, `description`, `amenities`, `cats_allowed` and `dogs_allowed` show `false` when they are edited by hand on the property or on its unit. Keys are listed in `PropertyPmsOverridesInput` and `UnitPmsOverridesInput`; the pet policy uses `cats_allowed`, `dogs_allowed` (and `dog_size` on a unit), not `pet_policy`. A unit's `external_id` and `waitlist` have no key: on a unit with a `pms_id`, `external_id` always follows the PMS, and `waitlist` does when the PMS fills it through a custom field (UDF) mapping. In v1, partners whose PMS units come through integration credentials can still change a unit's `external_id`. In v2, a property's `external_id` with a `pms_id` also has no key and always follows the PMS. Change a setting with `pms_overrides` in Update.",
         "additionalProperties": {
           "type": "boolean"
         },
@@ -20370,7 +20398,7 @@
       },
       "PropertyPmsOverridesInput": {
         "type": "object",
-        "description": "PMS sync per property field. `false` stops the PMS sync for the field so you can change it: send it in the same request as the new value or before. `true` gives the field back to the PMS, and Boom restores the last value the PMS sent. For `description`, a single-family property gets back its unit's last PMS description; a multi-family property keeps no PMS copy, so its current text stays until the PMS sends a new one. Fields left out keep their setting. Only the keys listed here are read; any other key (for example `pet_policy`) is ignored without an error.",
+        "description": "PMS sync per property field. `false` stops the PMS sync for the field so you can change it: send it in the same request as the new value or before. `true` gives the field back to the PMS, and Boom restores the last value the PMS sent. For `description`, a single-family property gets back its unit's last PMS description; a multi-family property keeps no PMS copy, so its current text stays until the PMS sends a new one. `true` for a field that already follows the PMS is ignored. Fields left out keep their setting. Only the keys listed here are read; any other key (for example `pet_policy`) is ignored without an error.",
         "properties": {
           "name": {
             "type": "boolean"
@@ -20409,7 +20437,7 @@
       },
       "UnitPmsOverridesInput": {
         "type": "object",
-        "description": "PMS sync per unit field. `false` stops the sync for the field so you can change it: send it in the same request as the new value or before. `true` gives the field back to the PMS, and Boom restores the last value the PMS sent where it keeps a copy; `manufacturer`, `model_name`, `manufactured_date`, `listed` and `available_for_application` keep their current value until the next sync. The three rent amounts move together. Fields left out keep their setting. Only the keys listed here are read; any other key (for example `pet_policy`) is ignored without an error. `external_id` and `waitlist` have no key.",
+        "description": "PMS sync per unit field. `false` stops the sync for the field so you can change it: send it in the same request as the new value or before. `true` gives the field back to the PMS, and Boom restores the last value the PMS sent where it keeps a copy; `manufacturer`, `model_name`, `manufactured_date`, `listed` and `available_for_application` keep their current value until the next sync. The three rent amounts move together. `true` for a field that already follows the PMS is ignored. Fields left out keep their setting. Only the keys listed here are read; any other key (for example `pet_policy`) is ignored without an error. `external_id` and `waitlist` have no key.",
         "properties": {
           "title": {
             "type": "boolean"
