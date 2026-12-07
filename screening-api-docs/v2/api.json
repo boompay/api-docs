@@ -7796,7 +7796,7 @@
             }
           },
           "400": {
-            "description": "Invalid date format, `created_at_from_date` is after `created_at_to_date` (message: `created_at_from_date must be on or before created_at_to_date`), or `has_survey_response` is not `true` or `false` (message: `Has_survey_response must be true or false`).",
+            "description": "Invalid date format, `created_at_from_date` is after `created_at_to_date` (message: `created_at_from_date must be on or before created_at_to_date`), or `has_survey_response` is sent without `true` or `false` (message: `Has_survey_response must be true or false`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -7965,7 +7965,7 @@
             }
           },
           "400": {
-            "description": "Invalid date format, `created_at_from_date` is after `created_at_to_date` (message: `created_at_from_date must be on or before created_at_to_date`), or `has_survey_response` is not `true` or `false` (message: `Has_survey_response must be true or false`).",
+            "description": "Invalid date format, `created_at_from_date` is after `created_at_to_date` (message: `created_at_from_date must be on or before created_at_to_date`), or `has_survey_response` is sent without `true` or `false` (message: `Has_survey_response must be true or false`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -20926,9 +20926,9 @@
           },
           "feedback": {
             "type": "string",
-            "example": "Lead liked the layout, asked about parking",
+            "example": null,
             "nullable": true,
-            "description": "The team's note about the tour, entered in the Portal. Not the lead's post-showing survey answers, which are in `survey_response`."
+            "description": "Retired team rating (CRM-2157). Always `null`; kept so existing clients do not break. The lead's post-showing survey answers are in `survey_response`."
           },
           "survey_response": {
             "type": "object",
