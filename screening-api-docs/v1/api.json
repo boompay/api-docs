@@ -964,7 +964,7 @@
       "post": {
         "operationId": "PropertiesController_create",
         "summary": "Create a new property",
-        "description": "Creates the property and its `units` together. Every element of `units` takes the same fields and the same type checks as Create a unit: a unit with a wrong type is refused with `400` and no property and no unit is created. In v1, a unit that breaks a business rule (for example `home_rent_amount` + `site_rent_amount` not adding up to `monthly_rent_amount`, or an amenity name that matches no amenity) is skipped, and the property is created with the other units. `property_group`, `pms_id`, `listing_url` and `listing_fraud_monitoring_enabled` are read only and ignored when sent.",
+        "description": "Creates the property and its `units` together. Every element of `units` takes the same fields as Create a unit. In v1, a value of the wrong type inside an element of `units` is dropped and a unit whose `title` can't be read is skipped, as before these fields were type checked; the property is still created. In v1, a unit that breaks a business rule (for example `home_rent_amount` + `site_rent_amount` not adding up to `monthly_rent_amount`, or an amenity name that matches no amenity) is skipped, and the property is created with the other units. `property_group`, `pms_id`, `listing_url` and `listing_fraud_monitoring_enabled` are read only and ignored when sent.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -1037,7 +1037,7 @@
             }
           },
           "400": {
-            "description": "A parameter is missing or has the wrong type, including inside an element of `units`. Nothing is created.",
+            "description": "A parameter is missing or has the wrong type. Nothing is created.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13947,7 +13947,7 @@
           "prescreening_template_id": {
             "type": "string",
             "nullable": true,
-            "description": "Pre-screening template used by the property's listings.",
+            "description": "Pre-screening template used by the property's listings: its own, its property group's while it follows the group's listing template, otherwise the partner's default.",
             "example": "123456"
           },
           "listing_fraud_monitoring_enabled": {
@@ -14802,7 +14802,7 @@
           "prescreening_template_id": {
             "type": "string",
             "nullable": true,
-            "description": "Pre-screening template used by the property's listings.",
+            "description": "Pre-screening template used by the property's listings: its own, its property group's while it follows the group's listing template, otherwise the partner's default.",
             "example": "123456"
           },
           "listing_fraud_monitoring_enabled": {
@@ -15066,7 +15066,7 @@
           },
           "prescreening_template_id": {
             "type": "string",
-            "description": "Pre-screening template used by the property's listings."
+            "description": "Pre-screening template used by the property's listings. Sending back the value a GET returns changes nothing. While the property follows its property group's listing template, a different template is refused with `400` `follows_property_group_listing_template`; turn that off in the Portal first. A new property created with a template other than its group's stops following the group's template."
           }
         }
       },
@@ -15148,7 +15148,7 @@
           },
           "prescreening_template_id": {
             "type": "string",
-            "description": "Pre-screening template used by the property's listings."
+            "description": "Pre-screening template used by the property's listings. Sending back the value a GET returns changes nothing. While the property follows its property group's listing template, a different template is refused with `400` `follows_property_group_listing_template`; turn that off in the Portal first. A new property created with a template other than its group's stops following the group's template."
           },
           "pms_overrides": {
             "$ref": "#/components/schemas/PropertyPmsOverridesInput"

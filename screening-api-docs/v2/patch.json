@@ -206,6 +206,11 @@
   },
   {
     "op": "replace",
+    "path": "/paths/~1partner~1v2~1properties/post/responses/400/description",
+    "value": "A parameter is missing or has the wrong type, including inside an element of `units`. Nothing is created."
+  },
+  {
+    "op": "replace",
     "path": "/paths/~1partner~1v2~1properties/post/responses/422/description",
     "value": "A business rule refused the request and nothing was created: an amenity name matches no amenity (the message lists those names), or units in `units` break a business rule (code `invalid_units`: `fields` lists them as `units[<index>]`, counting from 0, and each item of `errors` gives `field` and the `error` code, plus `amenities` with the unmatched names for `unknown_amenities`). Code `single_family_without_unit`: a single-family property keeps its `description` and `amenities` on its unit, so a request that sends them with no unit to hold them (`units` empty) is refused; `fields` lists them. A new property has no PMS ID, so `pms_controlled_fields` never applies here."
   },

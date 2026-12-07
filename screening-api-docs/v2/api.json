@@ -14006,7 +14006,7 @@
           "prescreening_template_id": {
             "type": "string",
             "nullable": true,
-            "description": "Pre-screening template used by the property's listings.",
+            "description": "Pre-screening template used by the property's listings: its own, its property group's while it follows the group's listing template, otherwise the partner's default.",
             "example": "123456"
           },
           "listing_fraud_monitoring_enabled": {
@@ -14860,7 +14860,7 @@
           "prescreening_template_id": {
             "type": "string",
             "nullable": true,
-            "description": "Pre-screening template used by the property's listings.",
+            "description": "Pre-screening template used by the property's listings: its own, its property group's while it follows the group's listing template, otherwise the partner's default.",
             "example": "123456"
           },
           "listing_fraud_monitoring_enabled": {
@@ -15126,7 +15126,7 @@
           },
           "prescreening_template_id": {
             "type": "string",
-            "description": "Pre-screening template used by the property's listings."
+            "description": "Pre-screening template used by the property's listings. Sending back the value a GET returns changes nothing. While the property follows its property group's listing template, a different template is refused with `400` `follows_property_group_listing_template`; turn that off in the Portal first. A new property created with a template other than its group's stops following the group's template."
           },
           "owner": {
             "$ref": "#/components/schemas/PropertyOwnerInput"
@@ -15214,7 +15214,7 @@
           },
           "prescreening_template_id": {
             "type": "string",
-            "description": "Pre-screening template used by the property's listings."
+            "description": "Pre-screening template used by the property's listings. Sending back the value a GET returns changes nothing. While the property follows its property group's listing template, a different template is refused with `400` `follows_property_group_listing_template`; turn that off in the Portal first. A new property created with a template other than its group's stops following the group's template."
           },
           "pms_overrides": {
             "$ref": "#/components/schemas/PropertyPmsOverridesInput"

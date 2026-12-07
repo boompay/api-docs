@@ -79,7 +79,7 @@ To change the field in v2, send `"pms_overrides": {"<field>": false}` in the sam
 
 ### Invalid units refuse Create a property
 
-`POST /partner/v2/properties` checks every element of `units` before creating anything. A unit that breaks a business rule (home rent and lot rent not adding up to the monthly rent, an amenity name that matches no amenity) answers `422` code `invalid_units`, with `fields` naming each refused unit once as `units[<index>]` and `errors` holding one item per failed check (so a unit that fails two checks appears twice), and nothing is created. v1 skips such a unit and creates the property with the others. A wrong-typed field answers `400` in both versions.
+`POST /partner/v2/properties` checks every element of `units` before creating anything. A unit that breaks a business rule (home rent and lot rent not adding up to the monthly rent, an amenity name that matches no amenity) answers `422` code `invalid_units`, with `fields` naming each refused unit once as `units[<index>]` and `errors` holding one item per failed check (so a unit that fails two checks appears twice), and nothing is created. v1 skips such a unit and creates the property with the others. A field of the wrong type in an element of `units` answers `400` with nothing created; v1 drops that value (and skips a unit whose `title` can't be read) and creates the property, as before these fields were type checked.
 
 ### Nested properties follow the API key's property scope
 
@@ -103,7 +103,7 @@ Applications in v2 also carry `generic_application_option_id` and `generic_appli
 2. If you rename, move or change the market or owner of PMS-synced properties, handle `422` `pms_controlled_fields`, or send `pms_overrides` with `false` for those fields along with the change. Stop changing the `external_id` of PMS-synced properties: v2 refuses it.
 3. If your client sends `"available_at": null` for units it doesn't mean to change, stop sending it: in v2 it clears the date.
 4. If your PMS units come through integration credentials, handle `422` `pms_controlled_fields` on unit updates, or send `pms_overrides` with `false` for those fields along with the change.
-5. If you create properties with `units`, handle `422` `invalid_units`: nothing is created, where v1 skipped the bad units.
+5. If you create properties with `units`, handle `422` `invalid_units` and `400` for a unit field of the wrong type: nothing is created, where v1 skipped the bad units or dropped the bad values.
 6. If you read a unit's `verification_template_id`, expect the unit's own template where it has one.
 7. Change the base path from `/partner/v1/` to `/partner/v2/`, starting with `authenticate`. Try it on `api.sandbox.boompay.app` first.
 8. Keep handling webhook payloads as before.
