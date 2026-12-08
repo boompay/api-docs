@@ -15731,6 +15731,7 @@
       },
       "UpdateUnit": {
         "type": "object",
+        "description": "Send only the fields that change. On a unit with a `pms_id`, changing a field the PMS controls is refused with `422` `pms_controlled_fields` unless `pms_overrides` sets that field to `false`, in this request or before.",
         "properties": {
           "title": {
             "type": "string",
@@ -20605,6 +20606,388 @@
         "required": [
           "error"
         ]
+      },
+      "FieldErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "string",
+                "example": "These fields are controlled by the PMS: monthly_rent_amount. Set pms_overrides to false for them to change them."
+              },
+              "status": {
+                "type": "number",
+                "example": 422
+              },
+              "request_id": {
+                "type": "string",
+                "example": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+              },
+              "code": {
+                "type": "string",
+                "example": "pms_controlled_fields",
+                "description": "Stable machine-readable error code; branch on this, not on `message`. See Errors and request IDs."
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Sent with code `pms_controlled_fields`: every field that was refused because the PMS controls it, named like the `pms_overrides` keys. A pet change is listed as `cats_allowed`, `dogs_allowed` or `dog_size`, and an owner change as `property_owner_name`, `property_owner_email` or `property_owner_phone`. Sent with code `invalid_units`: each refused unit once, as `units[<index>]`.",
+                "example": [
+                  "monthly_rent_amount"
+                ]
+              },
+              "amenities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Sent with code `unknown_amenities`: the names that match no amenity."
+              },
+              "errors": {
+                "type": "array",
+                "description": "Sent with code `invalid_units`: one item per failed check, so a unit that fails two checks appears twice.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string",
+                      "example": "units[1]"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Why the unit was refused, for example `invalid_total_rent` or `unknown_amenities`.",
+                      "example": "invalid_total_rent"
+                    },
+                    "amenities": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "With `unknown_amenities`: the names that match no amenity."
+                    }
+                  },
+                  "required": [
+                    "field",
+                    "error"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "message",
+              "status",
+              "request_id"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "PropertyType": {
+        "type": "string",
+        "nullable": true,
+        "enum": [
+          "single_family",
+          "multi_family",
+          "manufactured_housing"
+        ],
+        "description": "Type of the property. A single-family property has exactly one unit.",
+        "example": "multi_family"
+      },
+      "PropertyTypeInput": {
+        "type": "string",
+        "enum": [
+          "single_family",
+          "multi_family",
+          "manufactured_housing"
+        ],
+        "description": "Type of the property. A single-family property has exactly one unit."
+      },
+      "AmenityNames": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Names of the amenities, as shown on the listing page.",
+        "example": [
+          "Pool",
+          "In-unit laundry"
+        ]
+      },
+      "AmenityNamesInput": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Amenity names; replaces the current list. Each name must match one of Boom's amenities or one of your own custom amenities, as listed in the Portal. A name that matches none is refused with `422` listing those names, nothing is saved, and no amenity is created.",
+        "example": [
+          "Pool",
+          "In-unit laundry"
+        ]
+      },
+      "PropertyPetPolicy": {
+        "type": "object",
+        "description": "Pets allowed at the property. On a single-family property it is shared with its only unit.",
+        "properties": {
+          "cats_allowed": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "dogs_allowed": {
+            "type": "boolean",
+            "nullable": true
+          }
+        }
+      },
+      "PropertyPetPolicyInput": {
+        "type": "object",
+        "description": "Send only the parts that change.",
+        "properties": {
+          "cats_allowed": {
+            "type": "boolean"
+          },
+          "dogs_allowed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UnitPetPolicy": {
+        "type": "object",
+        "description": "Pets allowed in the unit.",
+        "properties": {
+          "cats_allowed": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "dogs_allowed": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "dog_size": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "small",
+              "large_and_small"
+            ],
+            "description": "Dog sizes allowed when `dogs_allowed` is true."
+          }
+        }
+      },
+      "UnitPetPolicyInput": {
+        "type": "object",
+        "description": "Send only the parts that change.",
+        "properties": {
+          "cats_allowed": {
+            "type": "boolean"
+          },
+          "dogs_allowed": {
+            "type": "boolean"
+          },
+          "dog_size": {
+            "type": "string",
+            "enum": [
+              "small",
+              "large_and_small"
+            ]
+          }
+        }
+      },
+      "PropertyGroupReference": {
+        "type": "object",
+        "nullable": true,
+        "readOnly": true,
+        "description": "Property group of the property, or `null` when it has none. Read only: move a property between groups in the Portal.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Same ID as in the Property groups endpoints.",
+            "example": "1l7o93ec8kneadp3"
+          },
+          "name": {
+            "type": "string",
+            "example": "Texas Group"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "PmsId": {
+        "type": "string",
+        "nullable": true,
+        "readOnly": true,
+        "description": "ID of the record in the partner's property management system (PMS), or `null` when it does not come from a PMS. A property with a `pms_id` can't be deleted through the API. Read only.",
+        "example": "RM-1042"
+      },
+      "PmsOverrides": {
+        "type": "object",
+        "nullable": true,
+        "description": "PMS sync of each field, or `null` when the record has no `pms_id`. A unit created by a listing sync source has an object here even without a `pms_id`, for the fields that source owns. `true`: the field follows the PMS, and once the PMS has sent a value for it, a request that changes it is refused with `422` `pms_controlled_fields`. `false`: the field was edited by hand and the PMS sync no longer writes it. On a single-family property, `description`, `amenities`, `cats_allowed` and `dogs_allowed` show `false` when they are edited by hand on the property or on its unit. Keys are listed in `PropertyPmsOverridesInput` and `UnitPmsOverridesInput`; the pet policy uses `cats_allowed`, `dogs_allowed` (and `dog_size` on a unit), not `pet_policy`. A unit's `external_id` and `waitlist` have no key: on a unit with a `pms_id`, `external_id` always follows the PMS, and `waitlist` does when the PMS fills it through a custom field (UDF) mapping. In v1, partners whose PMS units come through integration credentials can still change a unit's `external_id`. In v2, a property's `external_id` with a `pms_id` also has no key and always follows the PMS. Change a setting with `pms_overrides` in Update.",
+        "additionalProperties": {
+          "type": "boolean"
+        },
+        "example": {
+          "monthly_rent_amount": true,
+          "available_at": true,
+          "description": false
+        }
+      },
+      "PropertyPmsOverridesInput": {
+        "type": "object",
+        "description": "PMS sync per property field. `false` stops the PMS sync for the field so you can change it: send it in the same request as the new value or before. `true` gives the field back to the PMS, and Boom restores the last value the PMS sent. For `description`, a single-family property gets back its unit's last PMS description; a multi-family property keeps no PMS copy, so its current text stays until the PMS sends a new one. `true` for a field that already follows the PMS is ignored. Fields left out keep their setting. Only the keys listed here are read; any other key (for example `pet_policy`) is ignored without an error.",
+        "properties": {
+          "name": {
+            "type": "boolean"
+          },
+          "address": {
+            "type": "boolean"
+          },
+          "market": {
+            "type": "boolean"
+          },
+          "property_owner_name": {
+            "type": "boolean"
+          },
+          "property_owner_phone": {
+            "type": "boolean"
+          },
+          "property_owner_email": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "boolean"
+          },
+          "amenities": {
+            "type": "boolean"
+          },
+          "cats_allowed": {
+            "type": "boolean"
+          },
+          "dogs_allowed": {
+            "type": "boolean"
+          }
+        },
+        "example": {
+          "description": false
+        }
+      },
+      "UnitPmsOverridesInput": {
+        "type": "object",
+        "description": "PMS sync per unit field. `false` stops the sync for the field so you can change it: send it in the same request as the new value or before. `true` gives the field back to the PMS, and Boom restores the last value the PMS sent where it keeps a copy; `manufacturer`, `model_name`, `manufactured_date`, `listed` and `available_for_application` keep their current value until the next sync. The three rent amounts move together. `true` for a field that already follows the PMS is ignored. Fields left out keep their setting. Only the keys listed here are read; any other key (for example `pet_policy`) is ignored without an error. `external_id` and `waitlist` have no key.",
+        "properties": {
+          "title": {
+            "type": "boolean"
+          },
+          "monthly_rent_amount": {
+            "type": "boolean"
+          },
+          "home_rent_amount": {
+            "type": "boolean"
+          },
+          "site_rent_amount": {
+            "type": "boolean"
+          },
+          "available_at": {
+            "type": "boolean"
+          },
+          "occupied": {
+            "type": "boolean"
+          },
+          "ready_for_showing_at": {
+            "type": "boolean"
+          },
+          "security_deposit": {
+            "type": "boolean"
+          },
+          "application_fee": {
+            "type": "boolean"
+          },
+          "listed": {
+            "type": "boolean"
+          },
+          "available_for_application": {
+            "type": "boolean"
+          },
+          "beds": {
+            "type": "boolean"
+          },
+          "baths": {
+            "type": "boolean"
+          },
+          "sqft": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "boolean"
+          },
+          "amenities": {
+            "type": "boolean"
+          },
+          "cats_allowed": {
+            "type": "boolean"
+          },
+          "dogs_allowed": {
+            "type": "boolean"
+          },
+          "dog_size": {
+            "type": "boolean"
+          },
+          "lease_terms": {
+            "type": "boolean"
+          },
+          "included_utilities": {
+            "type": "boolean"
+          },
+          "address": {
+            "type": "boolean"
+          },
+          "custom_button_link": {
+            "type": "boolean"
+          },
+          "sale_price": {
+            "type": "boolean"
+          },
+          "purchase_price": {
+            "type": "boolean"
+          },
+          "dimensions": {
+            "type": "boolean"
+          },
+          "manufacturer": {
+            "type": "boolean"
+          },
+          "model_name": {
+            "type": "boolean"
+          },
+          "manufactured_date": {
+            "type": "boolean"
+          }
+        },
+        "example": {
+          "monthly_rent_amount": false
+        }
+      },
+      "UnitAddress": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Address"
+          }
+        ],
+        "nullable": true,
+        "description": "Address of the unit. A unit without an address of its own returns its property's address, so a value here does not mean the unit has its own address. `null` only when neither has one."
+      },
+      "UnitListingReference": {
+        "type": "string",
+        "nullable": true,
+        "description": "A reference the partner sets for its own records. It is not related to the IDs of the Listings endpoint (`GET /partner/v2/listings`)."
       },
       "LeadIdentityVerificationChecks": {
         "type": "object",
