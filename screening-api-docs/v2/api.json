@@ -964,7 +964,7 @@
       "post": {
         "operationId": "PropertiesController_create",
         "summary": "Create a new property",
-        "description": "Creates the property and its `units` together. Every element of `units` takes the same fields and the same type checks as Create a unit. All units are checked before anything is created: a unit with a wrong type is refused with `400`, a unit that breaks a business rule (for example `home_rent_amount` + `site_rent_amount` not adding up to `monthly_rent_amount`) is refused with `422` naming its position, such as `units[1]`. In both cases no property and no unit is created. `property_group`, `pms_id`, `listing_url` and `listing_fraud_monitoring_enabled` are read only and ignored when sent.",
+        "description": "Creates the property and its `units` together. Every element of `units` takes the same fields and the same type checks as Create a unit. All units are checked before anything is created: a unit with a wrong type is refused with `400`, a unit that breaks a business rule (for example `home_rent_amount` + `site_rent_amount` not adding up to `monthly_rent_amount`) is refused with `422` naming its position, such as `units[1]`. In both cases no property and no unit is created. `property_group`, `pms_id`, `listing_url` and `listing_fraud_monitoring_enabled` are read only and ignored when sent. On v2, a unit in `units[]` that breaks the listing and waitlist rules is reported in a `422` `invalid_units` response, with `error` set to `listed_requires_available_for_application` or `waitlist_requires_boom_crm`, and nothing is created. On v1 the unit is created as before: unlisted when it takes no applications, and without waitlist when the company has no Boom CRM. See Create a new unit for the rules.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -2066,6 +2066,15 @@
             }
           },
           {
+            "name": "listed",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "`true` returns only listed units; `false` returns only units that are not listed. Leave it out to return both."
+          },
+          {
             "name": "external_id",
             "required": false,
             "in": "query",
@@ -2218,7 +2227,7 @@
       "post": {
         "operationId": "UnitsController_create",
         "summary": "Create a new unit",
-        "description": "`unit_type`, `pms_id` and `listing_url` are read only and ignored when sent.",
+        "description": "Creates a unit. The same listing and waitlist rules apply as in Update a unit: `listed: true` with `available_for_application: false` returns `422` (`listed_requires_available_for_application`), and `waitlist: true` on a company without Boom CRM returns `422` (`waitlist_requires_boom_crm`). No unit is created when the request is rejected. `unit_type`, `pms_id` and `listing_url` are read only and ignored when sent.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -2292,11 +2301,35 @@
             }
           },
           "422": {
-            "description": "A business rule refused the request and nothing was created, for example an amenity name that matches no amenity (the message lists those names).",
+            "description": "A business rule refused the request and nothing was created: the listed, waitlist and available_for_application values conflict (see the codes below), or an amenity name matches no amenity (the message lists those names).",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FieldErrorResponse"
+                },
+                "examples": {
+                  "listed_requires_available_for_application": {
+                    "summary": "listed true sent together with available_for_application false",
+                    "value": {
+                      "error": {
+                        "message": "A listed unit must be available for application",
+                        "status": 422,
+                        "code": "listed_requires_available_for_application",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "waitlist_requires_boom_crm": {
+                    "summary": "waitlist true on a company that has not turned on Boom CRM",
+                    "value": {
+                      "error": {
+                        "message": "Waitlist requires Boom CRM",
+                        "status": 422,
+                        "code": "waitlist_requires_boom_crm",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
                 }
               }
             },
@@ -2490,7 +2523,7 @@
       "patch": {
         "operationId": "UnitsController_update",
         "summary": "Update a unit",
-        "description": "Changes fields on one unit; fields left out stay unchanged. A deleted unit, or a unit whose property is deleted, returns `404` and nothing is saved. `unit_type`, `pms_id` and `listing_url` are read only and ignored when sent. `\"available_at\": null` clears the available date (v1 ignores it).\n\n**PMS-controlled fields.** A unit with a `pms_id` accepts changes to every field the PMS does not control. A field is controlled by the PMS when its PMS sync is on (`pms_overrides.<field>` is `true`) and the PMS has sent a value for it; a field whose sync is on but that the PMS never sent can be changed, except `manufacturer`, `model_name` and `manufactured_date` (the PMS sync keeps no copy of them, so any current value counts as sent by the PMS) and fields a listing sync source owns. A unit created by a listing sync source has no `pms_id` but follows the same rule for the fields that source owns. `external_id` always follows the PMS: changing it is always refused, and it has no `pms_overrides` key, so it can't be taken off the PMS. `waitlist` is refused the same way only when the unit's PMS fills it through a custom field (UDF) mapping; otherwise it can be changed. The rule covers every unit with a `pms_id`, including those of a partner connected to its PMS only through integration credentials (v1 still lets such a partner change the unit fields Update a unit accepted before). A request that changes a PMS-controlled field is refused as a whole with `422` and code `pms_controlled_fields`; `fields` lists every refused field and nothing in the request is saved. Sending the current value is not a change. To change the field, send `pms_overrides: {\"<field>\": false}`, in the same request as the new value or before it. Send `true` to give the field back to the PMS; Boom restores the last value the PMS sent where it keeps a copy; `manufacturer`, `model_name`, `manufactured_date`, `listed` and `available_for_application` keep their current value until the next sync. Sending `true` for a field that already follows the PMS changes nothing, so a GET body sent back as is never undoes a hand edit. Handing the rent back to a PMS that sent no home and lot split clears `home_rent_amount` and `site_rent_amount`. Turning `available_for_application` off also unlists the unit, so it is refused while `listed` follows its sync. A new `custom_button_link` the PMS has not sent turns `pms_overrides.custom_button_link` to `false`, as the Portal does; sending `true` takes the PMS link back, or clears the link when the PMS has none. Amenity names are compared by the amenity they match, so `Pool Spa` and `Pool & Spa` are different amenities.\n\nA partner whose properties come from a PMS but who doesn't use BoomScreen can't update units through the API: the request is refused with `400` `Can't update unit`.",
+        "description": "Changes fields on one unit; fields left out stay unchanged. A deleted unit, or a unit whose property is deleted, returns `404` and nothing is saved. `unit_type`, `pms_id` and `listing_url` are read only and ignored when sent. `\"available_at\": null` clears the available date (v1 ignores it).\n\n`listed`, `waitlist` and `available_for_application` are linked:\n\n- Setting `listed` to `true` on a unit that is not available for application also turns on `available_for_application`. Sending `listed: true` together with `available_for_application: false` returns `422` with code `listed_requires_available_for_application`.\n- Setting `available_for_application` to `false` unlists the unit. Setting it to `true` does not change `listed`.\n- Changing `available_for_application` also turns the unit's magic link on or off to match.\n- `waitlist` can be turned on only when the company has Boom CRM turned on. Otherwise the request returns `422` with code `waitlist_requires_boom_crm`.\n\nTurning on `listed` also turns on `available_for_application`, and setting `available_for_application` to `false` also unlists the unit. If the property management system (PMS) controls the field that would be changed this way, the request returns `422` with code `pms_controlled_fields` naming that field. Send `pms_overrides.<field>: false` for both fields to make the change.\n\nA `422` saves nothing from the request.\n\n**PMS-controlled fields.** A unit with a `pms_id` accepts changes to every field the PMS does not control. A field is controlled by the PMS when its PMS sync is on (`pms_overrides.<field>` is `true`) and the PMS has sent a value for it; a field whose sync is on but that the PMS never sent can be changed, except `manufacturer`, `model_name` and `manufactured_date` (the PMS sync keeps no copy of them, so any current value counts as sent by the PMS) and fields a listing sync source owns. A unit created by a listing sync source has no `pms_id` but follows the same rule for the fields that source owns. `external_id` always follows the PMS: changing it is always refused, and it has no `pms_overrides` key, so it can't be taken off the PMS. `waitlist` is refused the same way only when the unit's PMS fills it through a custom field (UDF) mapping; otherwise it can be changed. The rule covers every unit with a `pms_id`, including those of a partner connected to its PMS only through integration credentials (v1 still lets such a partner change the unit fields Update a unit accepted before). A request that changes a PMS-controlled field is refused as a whole with `422` and code `pms_controlled_fields`; `fields` lists every refused field and nothing in the request is saved. Sending the current value is not a change. To change the field, send `pms_overrides: {\"<field>\": false}`, in the same request as the new value or before it. Send `true` to give the field back to the PMS; Boom restores the last value the PMS sent where it keeps a copy; `manufacturer`, `model_name`, `manufactured_date`, `listed` and `available_for_application` keep their current value until the next sync. Sending `true` for a field that already follows the PMS changes nothing, so a GET body sent back as is never undoes a hand edit. Handing the rent back to a PMS that sent no home and lot split clears `home_rent_amount` and `site_rent_amount`. Turning `available_for_application` off also unlists the unit, so it is refused while `listed` follows its sync. A new `custom_button_link` the PMS has not sent turns `pms_overrides.custom_button_link` to `false`, as the Portal does; sending `true` takes the PMS link back, or clears the link when the PMS has none. Amenity names are compared by the amenity they match, so `Pool Spa` and `Pool & Spa` are different amenities.\n\nA partner whose properties come from a PMS but who doesn't use BoomScreen can't update units through the API: the request is refused with `400` `Can't update unit`.",
         "parameters": [
           {
             "name": "id",
@@ -2588,13 +2621,35 @@
             }
           },
           "422": {
-            "description": "The request was refused and nothing was saved. Code `pms_controlled_fields`: the request changes fields the PMS controls, listed in `fields` (see the operation description). Also returned when an amenity name matches no amenity; the message lists those names.",
+            "description": "The request was refused and nothing was saved. Code `pms_controlled_fields`: the request changes fields the PMS controls, listed in `fields` (see the operation description). Also returned when an amenity name matches no amenity; the message lists those names. Codes `listed_requires_available_for_application` and `waitlist_requires_boom_crm`: the listed, waitlist and available_for_application values conflict (see the examples).",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FieldErrorResponse"
                 },
                 "examples": {
+                  "listed_requires_available_for_application": {
+                    "summary": "listed true sent together with available_for_application false",
+                    "value": {
+                      "error": {
+                        "message": "A listed unit must be available for application",
+                        "status": 422,
+                        "code": "listed_requires_available_for_application",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "waitlist_requires_boom_crm": {
+                    "summary": "waitlist true on a company that has not turned on Boom CRM",
+                    "value": {
+                      "error": {
+                        "message": "Waitlist requires Boom CRM",
+                        "status": 422,
+                        "code": "waitlist_requires_boom_crm",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
                   "pms_controlled_fields": {
                     "value": {
                       "error": {
@@ -3007,6 +3062,7 @@
       "patch": {
         "operationId": "MagicLinksController_updateLink",
         "summary": "Update a magic link",
+        "description": "Turning a unit's magic link on or off (`active`) also changes Available for application and Listed on that unit. A link that belongs to an application (`application_id` set) or has no unit only changes the link itself. To change Listed on its own, use Update a unit (`PATCH /partner/v2/units/{id}`).",
         "parameters": [
           {
             "name": "id",
@@ -14564,11 +14620,18 @@
           },
           "listed": {
             "type": "boolean",
-            "description": "Whether the unit is shown on its public listing page."
+            "example": true,
+            "description": "The unit shows on the company's public listings page and on the Zillow, Zumper and Apartments.com feeds that have auto-add turned on. A listed unit is always available for application."
+          },
+          "waitlist": {
+            "type": "boolean",
+            "example": false,
+            "description": "The unit shows as Coming Soon. It can be turned on only when the company has Boom CRM turned on (`waitlist_requires_boom_crm`). When the unit's PMS fills it through a custom field (UDF) mapping, it follows the PMS and can't be changed through the API."
           },
           "available_for_application": {
             "type": "boolean",
-            "description": "Whether applicants can apply to the unit."
+            "example": true,
+            "description": "The unit accepts applications through its magic link, except that a waitlisted unit turns away new applicants unless the company allows applications on waitlisted units. Turning it off unlists the unit; turning it on leaves `listed` as it is."
           },
           "beds": {
             "type": "integer",
@@ -14639,10 +14702,6 @@
             "example": [
               "Water"
             ]
-          },
-          "waitlist": {
-            "type": "boolean",
-            "description": "Whether prospects can join the unit's waitlist. When the unit's PMS fills it through a custom field (UDF) mapping, it follows the PMS and can't be changed through the API."
           },
           "ready_for_showing_at": {
             "type": "string",
@@ -15306,11 +15365,18 @@
           },
           "listed": {
             "type": "boolean",
-            "description": "Whether the unit is shown on its public listing page."
+            "example": true,
+            "description": "The unit shows on the company's public listings page and on the Zillow, Zumper and Apartments.com feeds that have auto-add turned on. A listed unit is always available for application."
+          },
+          "waitlist": {
+            "type": "boolean",
+            "example": false,
+            "description": "The unit shows as Coming Soon. It can be turned on only when the company has Boom CRM turned on (`waitlist_requires_boom_crm`). When the unit's PMS fills it through a custom field (UDF) mapping, it follows the PMS and can't be changed through the API."
           },
           "available_for_application": {
             "type": "boolean",
-            "description": "Whether applicants can apply to the unit."
+            "example": true,
+            "description": "The unit accepts applications through its magic link, except that a waitlisted unit turns away new applicants unless the company allows applications on waitlisted units. Turning it off unlists the unit; turning it on leaves `listed` as it is."
           },
           "beds": {
             "type": "integer",
@@ -15381,10 +15447,6 @@
             "example": [
               "Water"
             ]
-          },
-          "waitlist": {
-            "type": "boolean",
-            "description": "Whether prospects can join the unit's waitlist. When the unit's PMS fills it through a custom field (UDF) mapping, it follows the PMS and can't be changed through the API."
           },
           "ready_for_showing_at": {
             "type": "string",
@@ -15715,11 +15777,15 @@
           },
           "listed": {
             "type": "boolean",
-            "description": "Show the unit on its public listing page."
+            "description": "`true` lists the unit on the company's public listings page and on the Zillow, Zumper and Apartments.com feeds that have auto-add turned on. Listing a unit that is not available for application also turns on `available_for_application`. Sending `true` together with `available_for_application: false` returns `422` (`listed_requires_available_for_application`). `false` unlists the unit and leaves `available_for_application` as it is."
+          },
+          "waitlist": {
+            "type": "boolean",
+            "description": "`true` shows the unit as Coming Soon. Turning waitlist on requires the company to have Boom CRM turned on; otherwise `422` (`waitlist_requires_boom_crm`). On a unit with a `pms_id` whose PMS fills `waitlist` through a custom field (UDF) mapping, a change is refused with `422` `pms_controlled_fields`."
           },
           "available_for_application": {
             "type": "boolean",
-            "description": "Let applicants apply to the unit."
+            "description": "`false` unlists the unit; `true` does not change `listed`. The unit's magic link is turned on or off to match."
           },
           "beds": {
             "type": "integer"
@@ -15765,10 +15831,6 @@
             "example": [
               "Water"
             ]
-          },
-          "waitlist": {
-            "type": "boolean",
-            "description": "Let prospects join the unit's waitlist. On a unit with a `pms_id` whose PMS fills `waitlist` through a custom field (UDF) mapping, a change is refused with `422` `pms_controlled_fields`."
           },
           "ready_for_showing_at": {
             "type": "string",
@@ -15849,6 +15911,7 @@
       },
       "UpdateMagicLink": {
         "type": "object",
+        "description": "Turning a unit's magic link on or off (`active`) also changes Available for application and Listed on that unit. A link that belongs to an application (`application_id` set) or has no unit only changes the link itself. To change Listed on its own, use Update a unit (`PATCH /partner/v2/units/{id}`).",
         "properties": {
           "active": {
             "type": "boolean",
