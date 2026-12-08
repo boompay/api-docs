@@ -79,7 +79,7 @@ To change the field in v2, send `"pms_overrides": {"<field>": false}` in the sam
 
 ### Invalid units refuse Create a property
 
-`POST /partner/v2/properties` checks every element of `units` before creating anything. A unit that breaks a business rule (home rent and lot rent not adding up to the monthly rent, an amenity name that matches no amenity) answers `422` code `invalid_units`, with `fields` naming each refused unit once as `units[<index>]` and `errors` holding one item per failed check (so a unit that fails two checks appears twice), and nothing is created. v1 skips such a unit and creates the property with the others. A field of the wrong type in an element of `units` answers `400` with nothing created; v1 drops that value (and skips a unit whose `title` can't be read) and creates the property, as before these fields were type checked.
+`POST /partner/v2/properties` checks every element of `units` before creating anything. A unit that breaks a business rule (home rent and lot rent not adding up to the monthly rent, an amenity name that matches no amenity) answers `422` code `invalid_units`, with `fields` naming each refused unit once as `units[<index>]` and `errors` holding one item per failed check (so a unit that fails two checks appears twice), and nothing is created. v1 skips such a unit and creates the property with the others. A field of the wrong type in an element of `units` answers `400` with nothing created; v1 drops that value (and skips a unit whose `title` can't be read), whether `units` is an array or a JSON-encoded string, and creates the property, as before these fields were type checked.
 
 ### Nested properties follow the API key's property scope
 
