@@ -10238,7 +10238,7 @@
               "type": "boolean",
               "example": true
             },
-            "description": "true (or 1) returns only the activities not on a statement yet: their statement_id is null. It is a live list, not a forecast of the next statement: an activity leaves it once a statement takes it. With statement_id, or with a statement_id or applicant_id that matches nothing, the list is empty. Any other value, or none, returns every activity."
+            "description": "true (or 1, any case) returns only the activities not on a statement yet: their statement_id is null. It is a live list, not a forecast of the next statement: an activity leaves it once a statement takes it. With it on, a statement_id, or a statement_id or applicant_id that is blank or matches nothing, returns an empty list. Any other value, or none, does not apply this filter."
           }
         ],
         "responses": {
