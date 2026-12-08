@@ -99,13 +99,15 @@ The application fields are the same as in the other application webhooks, plus `
 
 ## When the event is not sent
 
-The event reports a push that reached Boom's integration service and came back failed. A push that fails before that point sends no event, even after Boom's retries run out:
+For PMSs that Boom reaches through its integration service, the event reports a push that reached the integration service and came back failed. A push that fails before that point sends no event, even after Boom's retries run out:
 
 - **Boom cannot build the push.** For example, the application's property is not linked to a property in your PMS, so Boom has nothing to push to.
 - **The integration service rejects the push before queueing it.** The request is refused up front, so no push result ever comes back to report.
 - **Boom cannot reach the integration service.** No push result comes back to report.
 
-These pushes do not send `push_applicants_to_property_management_system` either.
+These integration-service pushes do not send `push_applicants_to_property_management_system` either.
+
+Rent Manager pushes skip the integration service: every Rent Manager push that fails after Boom's retries sends the event, whatever the cause (for example, the property has no Rent Manager connection), along with `push_applicants_to_property_management_system`.
 
 Also note:
 
