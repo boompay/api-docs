@@ -7696,7 +7696,7 @@
       "get": {
         "operationId": "ShowingsController_listShowings",
         "summary": "List showings",
-        "description": "Returns showings across the partner's properties, newest created first (`created_at` descending, then `id` descending). Rescheduling or a status change does not move a showing in the list.\n\nThe created date is when the showing was booked in Boom, not the tour time. A slot hold still in progress is never returned; a hold the lead abandoned appears with status `expired`. A declined showing appears with status `canceled` and `cancellation_reason` `declined`. For bookings that start with a slot hold, `created_at` is when the hold started (up to 30 minutes before the booking completes), so incremental pulls should overlap the previous window by at least 30 minutes.\n\nAn API key limited to specific properties only sees showings on those properties, and `total_count` counts only them. `lead` is `null` when the showing has no lead, or when the lead belongs to a property outside the API key property scope.\n\nAll times are ISO 8601 in UTC with a `Z` suffix.\n\nNot returned: lockbox and entry codes, internal notes, the lead's message, pre-screening answers and results, approval likelihood, application and applicant data, lead tokens, check-in, reschedule, cancel and calendar links, and check-in coordinates.",
+        "description": "Returns showings across the partner's properties, newest created first (`created_at` descending, then `id` descending). Rescheduling or a status change does not move a showing in the list.\n\nThe created date is when the showing was booked in Boom, not the tour time. A slot hold still in progress is never returned; a hold the lead abandoned appears with status `expired`. A declined showing appears with status `canceled` and `cancellation_reason` `declined`. For bookings that start with a slot hold, `created_at` is when the hold started (up to 30 minutes before the booking completes), so incremental pulls should overlap the previous window by at least 30 minutes.\n\nAn API key limited to specific properties only sees showings on those properties, and `total_count` counts only them. `lead` is `null` when the showing has no lead, or when the lead belongs to a property outside the API key property scope.\n\n`survey_response` holds the lead's post-showing survey answers, or `null` when the lead did not submit one. Questions are returned as the lead saw them at submission, in survey order, with the same `question_id`, `question`, `type` and `answer` values as the `post_showing_survey_received` webhook, so surveys submitted before you subscribed or missed deliveries can be pulled here. Use `has_survey_response` to list only showings with or without one.\n\nAll times are ISO 8601 in UTC with a `Z` suffix.\n\nNot returned: lockbox and entry codes, internal notes, the lead's message, pre-screening answers and results, approval likelihood, application and applicant data, lead tokens, check-in, reschedule, cancel and calendar links, and check-in coordinates.",
         "parameters": [
           {
             "name": "page",
@@ -7739,6 +7739,19 @@
               "format": "date"
             },
             "description": "Only showings created on or before 23:59:59 UTC of this day. Both bounds are inclusive."
+          },
+          {
+            "name": "has_survey_response",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "description": "`true` returns only showings whose lead submitted the post-showing survey, `false` only showings without one. Leave it out for both. Combines with the other filters, and `total_count` counts only matching showings. Any other value returns 400."
           }
         ],
         "responses": {
@@ -7815,13 +7828,102 @@
                       "cancellation_reason": null,
                       "reschedule_count": 0,
                       "feedback": null,
+                      "survey_response": null,
                       "created_at": "2026-10-05T14:58:10Z",
                       "updated_at": "2026-10-05T15:12:44Z"
+                    },
+                    {
+                      "id": "f3p9wq1lkd7zry2c",
+                      "status": "completed",
+                      "showing_type": "hosted",
+                      "start_time": "2026-10-12T16:00:00Z",
+                      "end_time": "2026-10-12T16:30:00Z",
+                      "timezone": "America/Chicago",
+                      "party_size": 2,
+                      "group_showing_id": null,
+                      "desired_move_in_date": "2026-11-01",
+                      "property": {
+                        "id": "m4v8qd2ntzx7ayle",
+                        "name": "Maple Court Apartments",
+                        "external_id": "ext-property-1",
+                        "address": {
+                          "address1": "1420 Maple Street",
+                          "address2": null,
+                          "city": "Austin",
+                          "state_or_province": "TX",
+                          "postal_code": "78704",
+                          "country": "United States",
+                          "lat": 30.2467,
+                          "lng": -97.7694
+                        }
+                      },
+                      "unit": {
+                        "id": "b9s3fhk6wcj1pu0r",
+                        "title": "Unit 204",
+                        "external_id": "ext-unit-1"
+                      },
+                      "lead": {
+                        "id": "x7e1ngo5ityq4dma",
+                        "first_name": "Jordan",
+                        "last_name": "Rivera",
+                        "email": "jordan.rivera@example.com",
+                        "phone": "15125550142"
+                      },
+                      "assigned_team_member": {
+                        "id": "r2w6zlc0ubh8kv3j",
+                        "name": "Dana Whitfield"
+                      },
+                      "confirmed_at": "2026-10-04T10:02:15Z",
+                      "checked_in_at": "2026-10-12T15:57:03Z",
+                      "checked_out_at": "2026-10-12T16:28:40Z",
+                      "canceled_at": null,
+                      "canceled_by": null,
+                      "cancellation_reason": null,
+                      "reschedule_count": 0,
+                      "feedback": null,
+                      "survey_response": {
+                        "submitted_at": "2026-10-12T16:41:05Z",
+                        "answers": [
+                          {
+                            "question_id": "q_1a2b3c4d5e6f7a8b",
+                            "question": "Did the home match the listing?",
+                            "type": "yes_no",
+                            "answer": true,
+                            "hidden_from_owner": false
+                          },
+                          {
+                            "question_id": "q_2b3c4d5e6f7a8b9c",
+                            "question": "How likely are you to apply?",
+                            "type": "multiple_choice",
+                            "answer": "Very likely",
+                            "hidden_from_owner": false
+                          },
+                          {
+                            "question_id": "q_3c4d5e6f7a8b9c0d",
+                            "question": "What did you like?",
+                            "type": "checkbox",
+                            "answer": [
+                              "Kitchen",
+                              "Yard"
+                            ],
+                            "hidden_from_owner": false
+                          },
+                          {
+                            "question_id": "q_4d5e6f7a8b9c0d1e",
+                            "question": "Anything else you want to tell us?",
+                            "type": "free_text",
+                            "answer": null,
+                            "hidden_from_owner": false
+                          }
+                        ]
+                      },
+                      "created_at": "2026-10-04T09:41:27Z",
+                      "updated_at": "2026-10-12T16:41:05Z"
                     }
                   ],
                   "current_page": 1,
                   "page_count": 1,
-                  "total_count": 1,
+                  "total_count": 2,
                   "has_more": false
                 }
               }
@@ -7833,7 +7935,7 @@
             }
           },
           "400": {
-            "description": "Invalid date format, or `created_at_from_date` is after `created_at_to_date` (message: `created_at_from_date must be on or before created_at_to_date`).",
+            "description": "Invalid date format, `created_at_from_date` is after `created_at_to_date` (message: `created_at_from_date must be on or before created_at_to_date`), or `has_survey_response` is sent without `true` or `false` (message: `Has_survey_response must be true or false`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -7904,7 +8006,7 @@
       "get": {
         "operationId": "UnitsController_listUnitShowings",
         "summary": "List showings for a unit",
-        "description": "Returns the showings booked for one unit, newest created first (`created_at` descending, then `id` descending). Rescheduling or a status change does not move a showing in the list.\n\nThe created date is when the showing was booked in Boom, not the tour time. A slot hold still in progress is never returned; a hold the lead abandoned appears with status `expired`. A declined showing appears with status `canceled` and `cancellation_reason` `declined`. For bookings that start with a slot hold, `created_at` is when the hold started (up to 30 minutes before the booking completes), so incremental pulls should overlap the previous window by at least 30 minutes.\n\nAn API key limited to specific properties only sees showings on those properties, and `total_count` counts only them. `lead` is `null` when the showing has no lead, or when the lead belongs to a property outside the API key property scope.\n\nAll times are ISO 8601 in UTC with a `Z` suffix.\n\nNot returned: lockbox and entry codes, internal notes, the lead's message, pre-screening answers and results, approval likelihood, application and applicant data, lead tokens, check-in, reschedule, cancel and calendar links, and check-in coordinates.",
+        "description": "Returns the showings booked for one unit, newest created first (`created_at` descending, then `id` descending). Rescheduling or a status change does not move a showing in the list.\n\nThe created date is when the showing was booked in Boom, not the tour time. A slot hold still in progress is never returned; a hold the lead abandoned appears with status `expired`. A declined showing appears with status `canceled` and `cancellation_reason` `declined`. For bookings that start with a slot hold, `created_at` is when the hold started (up to 30 minutes before the booking completes), so incremental pulls should overlap the previous window by at least 30 minutes.\n\nAn API key limited to specific properties only sees showings on those properties, and `total_count` counts only them. `lead` is `null` when the showing has no lead, or when the lead belongs to a property outside the API key property scope.\n\n`survey_response` holds the lead's post-showing survey answers, or `null` when the lead did not submit one. Questions are returned as the lead saw them at submission, in survey order, with the same `question_id`, `question`, `type` and `answer` values as the `post_showing_survey_received` webhook, so surveys submitted before you subscribed or missed deliveries can be pulled here. Use `has_survey_response` to list only showings with or without one.\n\nAll times are ISO 8601 in UTC with a `Z` suffix.\n\nNot returned: lockbox and entry codes, internal notes, the lead's message, pre-screening answers and results, approval likelihood, application and applicant data, lead tokens, check-in, reschedule, cancel and calendar links, and check-in coordinates.",
         "parameters": [
           {
             "name": "unit_id",
@@ -7956,6 +8058,19 @@
               "format": "date"
             },
             "description": "Only showings created on or before 23:59:59 UTC of this day. Both bounds are inclusive."
+          },
+          {
+            "name": "has_survey_response",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "description": "`true` returns only showings whose lead submitted the post-showing survey, `false` only showings without one. Leave it out for both. Combines with the other filters, and `total_count` counts only matching showings. Any other value returns 400."
           }
         ],
         "responses": {
@@ -7989,7 +8104,7 @@
             }
           },
           "400": {
-            "description": "Invalid date format, or `created_at_from_date` is after `created_at_to_date` (message: `created_at_from_date must be on or before created_at_to_date`).",
+            "description": "Invalid date format, `created_at_from_date` is after `created_at_to_date` (message: `created_at_from_date must be on or before created_at_to_date`), or `has_survey_response` is sent without `true` or `false` (message: `Has_survey_response must be true or false`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -22079,6 +22194,65 @@
           "name"
         ]
       },
+      "ShowingSurveyAnswer": {
+        "type": "object",
+        "required": [
+          "question_id",
+          "question",
+          "type",
+          "answer",
+          "hidden_from_owner"
+        ],
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "example": "q_1a2b3c4d5e6f7a8b",
+            "description": "Stable ID of the question on the Listing Template. The same ID the `post_showing_survey_received` webhook sends."
+          },
+          "question": {
+            "type": "string",
+            "example": "Did the home match the listing?",
+            "description": "The question text exactly as the lead saw it when they submitted. Editing the question on the Listing Template later does not change it."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "yes_no",
+              "multiple_choice",
+              "checkbox",
+              "free_text"
+            ],
+            "example": "yes_no",
+            "description": "`yes_no`, `multiple_choice`, `checkbox` (pick several) or `free_text`."
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "nullable": true
+              },
+              {
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "nullable": true
+              }
+            ],
+            "example": true,
+            "description": "The lead's answer: `true` or `false` for `yes_no`, the picked option for `multiple_choice`, the ticked options in survey order for `checkbox`, the text the lead typed (up to 2,000 characters) for `free_text`. `null` when the lead skipped an optional question."
+          },
+          "hidden_from_owner": {
+            "type": "boolean",
+            "example": false,
+            "description": "`true` when a team member hid this answer from Owner Reports in the Portal. The answer is still returned."
+          }
+        }
+      },
       "Showing": {
         "type": "object",
         "properties": {
@@ -22223,9 +22397,33 @@
           },
           "feedback": {
             "type": "string",
-            "example": "Lead liked the layout, asked about parking",
+            "example": null,
             "nullable": true,
-            "description": "Feedback the team entered after the tour."
+            "description": "Retired team rating (CRM-2157). Always `null`; kept so existing clients do not break. The lead's post-showing survey answers are in `survey_response`."
+          },
+          "survey_response": {
+            "type": "object",
+            "nullable": true,
+            "required": [
+              "submitted_at",
+              "answers"
+            ],
+            "properties": {
+              "submitted_at": {
+                "type": "string",
+                "format": "date-time",
+                "example": "2026-10-14T19:05:12Z",
+                "description": "When the lead submitted the survey."
+              },
+              "answers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ShowingSurveyAnswer"
+                },
+                "description": "One entry per question the lead was shown, in survey order. A skipped optional question is included with `answer` `null`; a follow-up question the lead's answers never showed is left out. Same entries as the `post_showing_survey_received` webhook, plus `hidden_from_owner`."
+              }
+            },
+            "description": "The lead's post-showing survey answers. `null` when the lead has not submitted the survey for this showing (for example the Listing Template has no survey, the lead did not answer it, or the tour has not happened)."
           },
           "created_at": {
             "type": "string",
@@ -22261,6 +22459,7 @@
           "cancellation_reason",
           "reschedule_count",
           "feedback",
+          "survey_response",
           "created_at",
           "updated_at"
         ],
