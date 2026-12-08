@@ -97,19 +97,17 @@ The application fields are the same as in the other application webhooks, plus `
 }
 ```
 
-## When the event is not sent
+## When the event is sent
 
-For PMSs that Boom reaches through its integration service, the event reports a push that reached the integration service and came back failed. A push that fails before that point sends no event, even after Boom's retries run out:
+For PMSs that Boom reaches through its integration service, a push can fail in two places:
 
-- **Boom cannot build the push.** For example, the application's property is not linked to a property in your PMS, so Boom has nothing to push to.
-- **The integration service rejects the push before queueing it.** The request is refused up front, so no push result ever comes back to report.
-- **Boom cannot reach the integration service.** No push result comes back to report.
-
-These integration-service pushes do not send `push_applicants_to_property_management_system` either.
+- **The integration service accepts the push and reports that it failed.** The event is sent as soon as that result comes back.
+- **The push never reaches the integration service's queue.** Boom cannot build the push (for example, the application's property is not linked to a property in your PMS), the integration service rejects the request up front (for example, a repush of an application it still holds as pending), or Boom cannot reach the integration service. Boom retries the push in the background for about 11 hours, then sends the event. These failures do not send `push_applicants_to_property_management_system`.
 
 Rent Manager pushes skip the integration service: every Rent Manager push that fails after Boom's retries sends the event, whatever the cause (for example, the property has no Rent Manager connection), along with `push_applicants_to_property_management_system`.
 
-Also note:
+## When the event is not sent
 
+- If the integration service accepts a push but never reports a result, no event is sent.
 - Delivery is best effort: if Boom cannot enqueue the webhook, the failure is still recorded on the application's activity log but no event is sent.
 - A retried delivery repeats the same event. Deduplicate with the `X-Boom-Idempotency-Key` header or the body's `request_id`, which carry the same value.
