@@ -39,7 +39,7 @@ The application fields are the same as in the other application webhooks, plus `
 | `utm`, `gclid`, `referrer` | Ad-click attribution, as in the other application webhooks; `null` values when none was recorded. |
 | `invited_lead`, `inviting_applicant` | Always `null` for this event. |
 | `pms_push_status` | Always `failed`. |
-| `error_message` | Why the push failed, as reported by the PMS or the integration; `null` when no reason was given. Show it to your team, but do not build rules on its wording. |
+| `error_message` | A short reason the push failed, written for your team (see [Reasons](#reasons)). Always present: when Boom has no specific reason, it says so in a generic sentence. Show it to your team, but do not build rules on its wording, which can change. |
 | `failed_at` | When Boom recorded the failure (ISO 8601). |
 
 ### Example
@@ -97,6 +97,26 @@ The application fields are the same as in the other application webhooks, plus `
 }
 ```
 
+## Reasons
+
+`error_message` is one of these sentences. It never carries Boom's internal error text; the full detail stays on the application's activity log for Boom support.
+
+| When | `error_message` |
+|---|---|
+| The property has no PMS ID in Boom (PMSs reached through the integration service) | The property is not linked to your property management system in Boom. |
+| The integration service accepted the push and reported that it failed | The reason the integration service reports, for example `Unit 2B not found in PMS`, cut to 300 characters. |
+| The property has no Rent Manager connection | The property is not connected to Rent Manager. Connect it in Boom's integration settings. |
+| Rent Manager does not respond, times out or is overloaded | Rent Manager is not responding. |
+| The Rent Manager record Boom was updating was deleted | The Rent Manager record Boom was updating no longer exists. |
+| Rent Manager does not accept Boom for the company | Rent Manager did not accept Boom for this company. Check the company code and that Boom is enabled as an integration partner in Rent Manager. |
+| The Rent Manager user Boom connects as lacks a privilege | The Rent Manager user Boom connects as is missing the "&lt;privilege&gt;" privilege. Grant it in Rent Manager. |
+| The Rent Manager company code is invalid | The Rent Manager company code is not valid. Correct it in the integration settings. |
+| Rent Manager has no company with the company code | Rent Manager has no company with this company code. Correct it in the integration settings. |
+| A charge type is missing in Rent Manager | Rent Manager has no charge type &lt;code&gt;. Add it in Rent Manager or change the charge code in Boom's integration settings. |
+| Rent Manager rejects the data Boom sent | Rent Manager rejected what Boom sent: &lt;Rent Manager's reason&gt; |
+| Boom's own access to Rent Manager is not set up | Boom's access to Rent Manager is not configured. |
+| Any other cause, for example the integration service rejects the request or cannot be reached | Boom could not send the application to your property management system. |
+
 ## When the event is sent
 
 For PMSs that Boom reaches through its integration service, a push can fail in two places:
@@ -104,7 +124,7 @@ For PMSs that Boom reaches through its integration service, a push can fail in t
 - **The integration service accepts the push and reports that it failed.** The event is sent as soon as that result comes back.
 - **The push never reaches the integration service's queue.** Boom cannot build the push (for example, the application's property is not linked to a property in your PMS), the integration service rejects the request up front (for example, a repush of an application it still holds as pending), or Boom cannot reach the integration service. Boom retries the push in the background for about 11 hours, then sends the event. These failures do not send `push_applicants_to_property_management_system`.
 
-Rent Manager pushes skip the integration service: every Rent Manager push that fails after Boom's retries sends the event, whatever the cause (for example, the property has no Rent Manager connection), along with `push_applicants_to_property_management_system`.
+Rent Manager pushes skip the integration service. Boom keeps an application in step with Rent Manager through separate syncs: pushing the application when it is created, updated or repushed; adding, updating or removing an applicant; updating a verification; and merging or splitting applications. Each sync that fails after Boom's retries sends one event, whatever the cause (for example, the property has no Rent Manager connection), along with `push_applicants_to_property_management_system`. The rest of that sync is canceled, so there is no event per step. One application can get several events: group them by `id` and order them by `failed_at`.
 
 ## When the event is not sent
 
