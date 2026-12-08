@@ -955,7 +955,7 @@
       "post": {
         "operationId": "PropertiesController_create",
         "summary": "Create a new property",
-        "description": "Creates a property. A unit in `units[]` that breaks the listing and waitlist rules is reported in a `422` `invalid_units` response, with `error` set to `listed_requires_available_for_application` or `waitlist_requires_boom_crm`. See Create a new unit for the rules.",
+        "description": "Creates a property. On v2, a unit in `units[]` that breaks the listing and waitlist rules is reported in a `422` `invalid_units` response, with `error` set to `listed_requires_available_for_application` or `waitlist_requires_boom_crm`, and nothing is created. On v1 that unit is skipped and the property is created with the other units. See Create a new unit for the rules.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -2896,7 +2896,7 @@
       "patch": {
         "operationId": "MagicLinksController_updateLink",
         "summary": "Update a magic link",
-        "description": "Turning the magic link on or off (`active`) also changes Available for application and Listed on its unit. To change Listed on its own, use Update a unit (`PATCH /partner/v1/units/{id}`).",
+        "description": "Turning a unit's magic link on or off (`active`) also changes Available for application and Listed on that unit. A link that belongs to an application (`application_id` set) or has no unit only changes the link itself. To change Listed on its own, use Update a unit (`PATCH /partner/v1/units/{id}`).",
         "parameters": [
           {
             "name": "id",
@@ -14310,7 +14310,7 @@
           "available_for_application": {
             "type": "boolean",
             "example": true,
-            "description": "The unit accepts applications through its magic link. Turning it off unlists the unit; turning it on leaves `listed` as it is."
+            "description": "The unit accepts applications through its magic link, except that a waitlisted unit turns away new applicants unless the company allows applications on waitlisted units. Turning it off unlists the unit; turning it on leaves `listed` as it is."
           }
         },
         "required": [
@@ -14664,7 +14664,7 @@
           "available_for_application": {
             "type": "boolean",
             "example": true,
-            "description": "The unit accepts applications through its magic link. Turning it off unlists the unit; turning it on leaves `listed` as it is."
+            "description": "The unit accepts applications through its magic link, except that a waitlisted unit turns away new applicants unless the company allows applications on waitlisted units. Turning it off unlists the unit; turning it on leaves `listed` as it is."
           }
         },
         "required": [
@@ -14750,7 +14750,7 @@
           },
           "listed": {
             "type": "boolean",
-            "description": "`true` lists the unit on the company's public listings page and on the Zillow, Zumper and Apartments.com feeds that have auto-add turned on. Listing a unit that is not available for application also turns on `available_for_application`. Sending `true` together with `available_for_application: false` returns `422` (`listed_requires_available_for_application`)."
+            "description": "`true` lists the unit on the company's public listings page and on the Zillow, Zumper and Apartments.com feeds that have auto-add turned on. Listing a unit that is not available for application also turns on `available_for_application`. Sending `true` together with `available_for_application: false` returns `422` (`listed_requires_available_for_application`). `false` unlists the unit and leaves `available_for_application` as it is."
           },
           "waitlist": {
             "type": "boolean",
@@ -14764,7 +14764,7 @@
       },
       "UpdateMagicLink": {
         "type": "object",
-        "description": "Turning a magic link on or off (`active`) also changes Available for application and Listed on its unit. To change Listed on its own, use Update a unit (`PATCH /partner/v1/units/{id}`).",
+        "description": "Turning a unit's magic link on or off (`active`) also changes Available for application and Listed on that unit. A link that belongs to an application (`application_id` set) or has no unit only changes the link itself. To change Listed on its own, use Update a unit (`PATCH /partner/v1/units/{id}`).",
         "properties": {
           "active": {
             "type": "boolean",

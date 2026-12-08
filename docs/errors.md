@@ -51,6 +51,8 @@ Some codes add fields:
 | 422 | `tag_limit_reached` | The change would leave a lead with more than 20 tags. |
 | 422 | `partner_tag_limit_reached` | A new tag name was sent, but the account already has 200 tags. |
 | 422 | `tag_not_found` | A tag was deleted in the Portal while the request was adding it. Retry the request. |
+| 422 | `listed_requires_available_for_application` | A unit is created or updated with `listed: true` and `available_for_application: false`. Nothing was changed. On v2 Create property, this code is in the `error` of each `invalid_units` entry. |
+| 422 | `waitlist_requires_boom_crm` | `waitlist: true` was sent for a company without Boom CRM. Nothing was changed. On v2 Create property, this code is in the `error` of each `invalid_units` entry. |
 | 429 | `rate_limited` | Rate limit exceeded. Honour the `Retry-After` header. See [Rate limits](rate-limits.md). |
 | 500 | `api_error` | Unexpected server error. Quote `request_id` and `error_id` to support. |
 | 503 | `request_timeout` | The request exceeded the server's processing time. Safe to retry GETs; for writes, fetch the record first to see whether the change was applied. |
