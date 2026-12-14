@@ -56,6 +56,7 @@ The application fields are the same as in the other application webhooks, plus `
     {
       "id": "<applicant id>",
       "first_name": "Jane",
+      "middle_name": "Marie",
       "last_name": "Doe",
       "email": "jane@example.com",
       "phone": "12125550100",
@@ -89,7 +90,7 @@ The application fields are the same as in the other application webhooks, plus `
   "gclid": null,
   "referrer": null,
   "pms_push_status": "failed",
-  "error_message": "Unit 2B not found in PMS",
+  "error_message": "Boom could not send the application to your property management system.",
   "failed_at": "2026-12-04T16:15:00+00:00",
   "created_at": "2026-12-01T09:30:00+00:00",
   "application_updated_at": "2026-12-04T16:14:58+00:00",
@@ -104,7 +105,7 @@ The application fields are the same as in the other application webhooks, plus `
 | When | `error_message` |
 |---|---|
 | The property has no PMS ID in Boom (PMSs reached through the integration service) | The property is not linked to your property management system in Boom. |
-| The integration service accepted the push and reported that it failed | The reason the integration service reports, for example `Unit 2B not found in PMS`, cut to 300 characters. |
+| The integration service accepted the push and reported that it failed | Boom could not send the application to your property management system. |
 | The property has no Rent Manager connection | The property is not connected to Rent Manager. Connect it in Boom's integration settings. |
 | Rent Manager does not respond, times out or is overloaded | Rent Manager is not responding. |
 | The Rent Manager record Boom was updating was deleted | The Rent Manager record Boom was updating no longer exists. |
