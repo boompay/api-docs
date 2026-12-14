@@ -13313,7 +13313,7 @@
       "get": {
         "operationId": "CollectionsAccountsController_findAll",
         "summary": "List collections accounts",
-        "description": "The residents in collections, with their balance, status, contact attempts, promises and status history, as your Outstanding balance page shows them. Read-only: a read-only API key can call it, and a key limited to some properties gets their residents only. Without `updated_since` it lists the accounts in collections now, whatever their balance; the page's status cards and Outstanding balance count only those owing more than $100. For a nightly load, pass the previous run's start time minus a few minutes as `updated_since` (an overlap is harmless), upsert accounts on `id`, and replace each returned account's attempts, promises and history. Pages are offset-based: a full listing can miss an account that leaves collections while you page, so prefer `updated_since` loads.",
+        "description": "The residents in collections, with their balance, status, contact attempts, promises and status history, as your Outstanding balance page shows them. Read-only: a read-only API key can call it, and a key limited to some properties gets their residents only. Without `updated_since` it lists the accounts in collections now, whatever their balance; the page's status cards and Outstanding balance count only those owing more than $100. For a nightly load, pass the previous run's start time minus a few minutes as `updated_since` (an overlap is harmless), and upsert accounts, attempts, promises and history by `id`: an account carries its current cycle's records plus those changed since `updated_since`, so older ones you already hold are not repeated. Accounts merged by Boom support stop appearing. Pages are offset-based: a full listing can miss an account that leaves collections while you page, so prefer `updated_since` loads.",
         "parameters": [
           {
             "name": "page",
@@ -23215,7 +23215,7 @@
           "id": {
             "type": "string",
             "example": "k3Rz9QpL2x",
-            "description": "The account's id: one per resident in collections, the same across calls and when a renewal moves the resident to a new lease."
+            "description": "The account's id: one per resident in collections, the same across calls; it follows the resident when a renewal moves them to a new lease while they are in collections."
           },
           "property": {
             "type": "object",
@@ -23320,7 +23320,7 @@
               "collected_cents": {
                 "type": "integer",
                 "nullable": true,
-                "description": "How far the balance has dropped since that first contact, never negative: Recovered on the Outstanding balance page. Null if not reached."
+                "description": "How far the balance has dropped since Boom's first placed contact in this cycle, never negative; null if not contacted this cycle. Any drop counts (payments, credits, adjustments). The page's Recovered this month adds it up over cycles that started this month."
               }
             }
           },
@@ -23410,21 +23410,24 @@
             "items": {
               "$ref": "#/components/schemas/CollectionsContactAttempt"
             },
-            "description": "Newest first: this cycle's, plus, with `updated_since`, any made or changed since then. The full set for that window: replace the account's attempts, don't merge them."
+            "description": "Newest first: this cycle's, plus, with `updated_since`, any made or changed since then. Upsert by `id`; attempts are never removed."
           },
           "promises": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CollectionsPromise"
             },
-            "description": "This cycle's and every pending one, plus, with `updated_since`, any created or changed since then. The full set for that window: replace the account's promises, don't merge them (a deleted promise is simply absent)."
+            "description": "This cycle's and every pending one, plus, with `updated_since`, any created or changed since then. Upsert by `id`. Every pending promise is always listed, so a pending promise you hold that is missing was withdrawn."
           },
           "status_history": {
             "type": "array",
-            "description": "Oldest first: this cycle's, plus, with `updated_since`, any since then.",
+            "description": "Oldest first: this cycle's, plus, with `updated_since`, any since then. Upsert by `id`.",
             "items": {
               "type": "object",
               "properties": {
+                "id": {
+                  "type": "integer"
+                },
                 "occurred_at": {
                   "type": "string",
                   "format": "date-time"
