@@ -13313,7 +13313,7 @@
       "get": {
         "operationId": "OutstandingBalanceAccountsController_findAll",
         "summary": "List Outstanding balance accounts",
-        "description": "The residents on your Outstanding balance page, with their balance, status, contact attempts, promises and status history, as the page shows them. Read-only: a read-only API key can call it, and a key limited to some properties gets their residents only. Without `updated_since` it lists the accounts on the page now, whatever their balance; the page's status cards and Outstanding balance count only those owing more than $100. For a nightly load, pass the previous run's start time minus a few minutes as `updated_since` (an overlap is harmless), and upsert accounts, attempts, promises and history by `id`: an account carries its current cycle's records plus those changed since `updated_since`, so older ones you already hold are not repeated. Accounts merged by Boom support stop appearing. Run a load without `updated_since` now and then (weekly is enough): it lists every account on the page with its pending promises and its calls' current results, so it also catches a call result recorded after the account's last change and a promise the AI agent recorded and withdrew within seconds, should a load have landed in between. Pages are offset-based: a full listing can miss an account that leaves the page while you page, so prefer `updated_since` loads.",
+        "description": "The residents on your Outstanding balance page, with their balance, status, contact attempts, the agent's payment reminders, promises and status history, as the page shows them. Read-only: a read-only API key can call it, and a key limited to some properties gets their residents only. Without `updated_since` it lists the accounts the page lists now: in collections and owing more than $100. For a nightly load, pass the previous run's start time minus a few minutes as `updated_since` (an overlap is harmless), and upsert accounts, attempts, reminders, promises and history by `id`: an account carries its current cycle's records plus those changed since `updated_since`, so older ones you already hold are not repeated. Accounts merged by Boom support stop appearing. Run a load without `updated_since` now and then (weekly is enough): it lists every account on the page with its pending promises and its calls' current results, so it also catches a call result recorded after the account's last change and a promise the AI agent recorded and withdrew within seconds, should a load have landed in between. Pages are offset-based: a full listing can miss an account that leaves the page while you page, so prefer `updated_since` loads.",
         "parameters": [
           {
             "name": "page",
@@ -13346,7 +13346,7 @@
               "format": "date-time",
               "example": "2026-12-14T06:00:00Z"
             },
-            "description": "Every account, on the page or exited, that changed at or after this time, with the contact attempts and promises created or changed since then. Boom refreshes every active account's balance nightly, so each daily run returns all of them plus the ones that left. An early time backfills the history Boom has."
+            "description": "Every account, on the page or exited and at any balance, that changed at or after this time, with the contact attempts, reminders and promises created or changed since then, so an account that drops to $100 or less or leaves the page comes once more, with what was recovered on it. Boom refreshes every active account's balance nightly, so each daily run returns all of them plus the ones that left. An early time backfills the history Boom has."
           }
         ],
         "responses": {
@@ -13376,6 +13376,125 @@
                     }
                   ]
                 }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "403": {
+            "description": "Outstanding balance is not enabled for your account (`outstanding_balance_not_enabled`)",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Outstanding balance"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/partner/v2/outstanding_balance/daily_balances": {
+      "get": {
+        "operationId": "OutstandingBalanceDailyBalancesController_findAll",
+        "summary": "List Outstanding balance accounts on one day",
+        "description": "Every account in collections on `date`, whatever its balance, and the accounts that left collections that day, as they were at the end of that day: balance, age, bucket and status, and what was recovered in the cycle so far. Boom saves a day after its daily balance sync, and a day does not change once it is over, so a nightly load asks for yesterday; a backfill asks for each day in turn. Days are saved from the release of this endpoint on: earlier days, and a day whose sync failed, return an empty list. Read-only, with the same access rules as the accounts list.",
+        "parameters": [
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-14"
+            },
+            "description": "The day, `YYYY-MM-DD`. Today or earlier."
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 20
+            },
+            "description": "Values above 1000 are clamped to 1000 on this endpoint."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PaginatedResponse"
+                    },
+                    {
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/OutstandingBalanceDailyBalance"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`date` is missing, not a date, or in the future",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidatorResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
               }
             }
           },
@@ -23119,7 +23238,7 @@
           "channel": {
             "type": "string",
             "example": "ai_call",
-            "description": "`ai_call`, `sms` or `email`."
+            "description": "`ai_call`, `sms`, `email` or `call` (a call your staff dialled from the page; the browser places it, so its status is `unknown`). More values may come."
           },
           "trigger_source": {
             "type": "string",
@@ -23145,7 +23264,8 @@
           "blocked_reason": {
             "type": "string",
             "nullable": true,
-            "example": "contact_suppressed"
+            "example": "contact_suppressed",
+            "description": "Why it did not go out, when `status` is `blocked`; `browser_dial_unconfirmed` on a staff `call`, whose outcome Boom never sees."
           },
           "call_stage": {
             "type": "string",
@@ -23205,6 +23325,117 @@
             "type": "string",
             "nullable": true,
             "format": "date-time"
+          }
+        }
+      },
+      "OutstandingBalancePromiseReminder": {
+        "type": "object",
+        "description": "One payment reminder the agent sent about a promise to pay, by text, email or both.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 90211
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "example": "on_day",
+            "description": "`on_day` (the day the payment was promised for) or `day_before`."
+          },
+          "promise_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The promises it reminded of (`promises[].id`)."
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "channel": {
+                  "type": "string",
+                  "example": "sms",
+                  "description": "`sms` or `email`."
+                },
+                "status": {
+                  "type": "string",
+                  "example": "sent",
+                  "description": "`sent`, `failed`, or `sending` until the provider confirms it went out."
+                }
+              }
+            }
+          }
+        }
+      },
+      "OutstandingBalanceDailyBalance": {
+        "type": "object",
+        "description": "One account as it was at the end of one day.",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "example": "Xc9kLm2",
+            "description": "The account's `id` in the accounts list."
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "balance_cents": {
+            "type": "integer",
+            "example": 48000
+          },
+          "days_overdue": {
+            "type": "integer",
+            "nullable": true,
+            "example": 13,
+            "description": "Null when the resident could not be aged."
+          },
+          "overdue_bucket": {
+            "type": "string",
+            "example": "days_10_19",
+            "description": "`current`, `days_1_4`, `days_5_9`, `days_10_19`, `days_20_plus` or `unknown`."
+          },
+          "bucket": {
+            "type": "string",
+            "nullable": true,
+            "example": "review_needed",
+            "description": "The status card the account counts under: `review_needed`, `payment_arranged` or `awaiting_response`. A Not recoverable bucket comes in a later release as a new value."
+          },
+          "status": {
+            "type": "string",
+            "nullable": true,
+            "example": "compliance_hold",
+            "description": "The status the Outstanding balance list shows: `broken_promise`, `contact_exhausted`, `needs_accommodation`, `compliance_hold`, `eviction_filed`, `promise_to_pay`, `payment_plan` or `awaiting_response`."
+          },
+          "cycle_started_on": {
+            "type": "string",
+            "format": "date",
+            "description": "First day of the account's monthly cycle that day."
+          },
+          "collected_cents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "What was recovered in the cycle as of that day (the account's `cycle.collected_cents` then); null if not contacted in the cycle. A month's final Recovered is the last day of the month, summed over the accounts whose cycle started that month."
+          },
+          "exited": {
+            "type": "object",
+            "nullable": true,
+            "description": "Set on the day the account left collections; null otherwise.",
+            "properties": {
+              "exited_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "reason": {
+                "type": "string",
+                "description": "`paid_in_full`, `moved_out`, `eviction_filed` or `resolved_offline`."
+              }
+            }
           }
         }
       },
@@ -23320,7 +23551,7 @@
               "collected_cents": {
                 "type": "integer",
                 "nullable": true,
-                "description": "How far the balance has dropped since Boom's first placed contact in this cycle, never negative; null if not contacted this cycle. Any drop counts (payments, credits, adjustments). The page's Recovered this month adds it up over cycles that started this month."
+                "description": "How far the balance has dropped since Boom's first placed contact in this cycle, never negative; null if not contacted this cycle. Any drop counts (payments, credits, adjustments). The page's Recovered for a month adds it up over the cycles that started that month."
               }
             }
           },
@@ -23411,6 +23642,13 @@
               "$ref": "#/components/schemas/OutstandingBalanceContactAttempt"
             },
             "description": "Newest first: this cycle's, plus, with `updated_since`, any made or changed since then. Upsert by `id`."
+          },
+          "promise_reminders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutstandingBalancePromiseReminder"
+            },
+            "description": "Payment reminders the agent sent about the account's promises: this cycle's, plus, with `updated_since`, any sent since then. Upsert by `id`; reminder ids are not contact attempt ids."
           },
           "promises": {
             "type": "array",
