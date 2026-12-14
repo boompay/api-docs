@@ -23087,7 +23087,7 @@
       },
       "CollectionsAccount": {
         "type": "object",
-        "description": "A resident on the Outstanding balance page: one account per resident and lease. Amounts are integer cents. Values listed for `bucket`, `status` and other strings may grow; ignore ones you do not know.",
+        "description": "A resident on the Outstanding balance page: one account per resident. Amounts are integer cents. Values listed for `bucket`, `status` and other strings may grow; ignore ones you do not know.",
         "properties": {
           "id": {
             "type": "string",
@@ -23287,14 +23287,14 @@
             "items": {
               "$ref": "#/components/schemas/CollectionsContactAttempt"
             },
-            "description": "Newest first: this cycle's, plus, with `updated_since`, any made or changed since then. Upsert by `id`; attempts are never removed."
+            "description": "Newest first: this cycle's, plus, with `updated_since`, any made or changed since then. Upsert by `id`."
           },
           "promises": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CollectionsPromise"
             },
-            "description": "This cycle's and every pending one, plus, with `updated_since`, any created or changed since then. Upsert by `id`. Every pending promise is always listed, so a pending promise you hold that is missing was withdrawn."
+            "description": "This cycle's and every pending one, plus, with `updated_since`, any created or changed since then. Upsert by `id`. With `updated_since`, every pending promise is listed and a resolved one comes back as changed, so a pending promise you hold that is missing was withdrawn."
           },
           "status_history": {
             "type": "array",
