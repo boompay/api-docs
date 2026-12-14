@@ -13313,7 +13313,7 @@
       "get": {
         "operationId": "CollectionsAccountsController_findAll",
         "summary": "List collections accounts",
-        "description": "The residents on your Outstanding balance page, with their balance, status, contact attempts, promises and status history, as the page shows them. Read-only: a read-only API key can call it, and a key limited to some properties gets their residents only. Without `updated_since` it lists the accounts in collections now; for a nightly load, pass the previous run's start time as `updated_since` and upsert on `id` (accounts) and on each attempt's and promise's `id`.",
+        "description": "The residents in collections, with their balance, status, contact attempts, promises and status history, as your Outstanding balance page shows them. Read-only: a read-only API key can call it, and a key limited to some properties gets their residents only. Without `updated_since` it lists the accounts in collections now, whatever their balance; the page's status cards and Outstanding balance count only those owing more than $100. For a nightly load, pass the previous run's start time minus a few minutes as `updated_since` (an overlap is harmless), upsert accounts on `id`, and replace each returned account's attempts, promises and history. Pages are offset-based: a full listing can miss an account that leaves collections while you page, so prefer `updated_since` loads.",
         "parameters": [
           {
             "name": "page",
@@ -23214,8 +23214,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "example": "3f2b9c1e-5d4a-4c8e-9a7b-2e1f0d6c5b4a",
-            "description": "The account's id, stable across calls."
+            "example": "k3Rz9QpL2x",
+            "description": "The account's id: one per resident in collections, the same across calls and when a renewal moves the resident to a new lease."
           },
           "property": {
             "type": "object",
@@ -23363,11 +23363,14 @@
                 "description": "Outreach is on hold (dispute, cease contact, legal protection, eviction watch) or turned off in your property management system."
               },
               "outreach_disabled_in_pms": {
-                "type": "boolean"
+                "type": "boolean",
+                "nullable": true,
+                "description": "As your property management system reports it; null when it does not report it."
               },
               "sms_opted_out": {
                 "type": "boolean",
-                "description": "As of the last daily sync."
+                "nullable": true,
+                "description": "As of the last daily sync; null when your property management system does not report it."
               },
               "outreach_paused": {
                 "type": "boolean",
@@ -23390,7 +23393,7 @@
           },
           "payment_link": {
             "type": "object",
-            "description": "This cycle's texts and emails from a standard template, which all carry the pay link.",
+            "description": "This cycle's texts and emails from a standard template. They carry your pay link when one is set up for you, otherwise a pointer to the resident portal.",
             "properties": {
               "sent": {
                 "type": "boolean"
@@ -23407,14 +23410,14 @@
             "items": {
               "$ref": "#/components/schemas/CollectionsContactAttempt"
             },
-            "description": "Newest first: this cycle's, plus, with `updated_since`, any made since then."
+            "description": "Newest first: this cycle's, plus, with `updated_since`, any made or changed since then. The full set for that window: replace the account's attempts, don't merge them."
           },
           "promises": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CollectionsPromise"
             },
-            "description": "This cycle's and every pending one, plus, with `updated_since`, any created or changed since then."
+            "description": "This cycle's and every pending one, plus, with `updated_since`, any created or changed since then. The full set for that window: replace the account's promises, don't merge them (a deleted promise is simply absent)."
           },
           "status_history": {
             "type": "array",
@@ -23433,7 +23436,7 @@
                 "bucket": {
                   "type": "string",
                   "nullable": true,
-                  "description": "The bucket the event moved the account to; null when it did not."
+                  "description": "The bucket of the status the event set, before holds and pauses; null when it set none."
                 }
               }
             }
