@@ -85,3 +85,5 @@ Every response, success or failure, carries an `X-Request-Id` header. Error bodi
 - `GET` requests are safe to retry.
 - On `429` wait for `Retry-After` seconds before retrying; see [Rate limits](rate-limits.md) for a backoff recipe.
 - On `5xx` or a network failure after a write, **read the record back before retrying**. `POST /partner/v1/enrollments/{id}/report_rental_payments` and application decisions have real-world side effects, and the API does not yet accept an idempotency key.
+
+Errors from Boom's AI connection are different from the ones on this page: they come in seven plain kinds with a short reference. See [AI connection](ai-connection.md).
