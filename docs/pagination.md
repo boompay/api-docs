@@ -107,7 +107,7 @@ To pull only what changed since your last run, use the date filters below with p
 | `GET /partner/v1/leads` | `updated_at_from_date`, `updated_at_to_date` |
 | `GET /partner/v1/billing/statements`, `/billing/activities` | `start_date`, `end_date` |
 | `GET /partner/v1/applications/activity_logs` | `from_date`, `to_date` |
-| `GET /partner/v1/collections/accounts` | `updated_since` (a time, not a day: pass the previous run's start time) |
+| `GET /partner/v1/outstanding_balance/accounts` | `updated_since` (a time, not a day: pass the previous run's start time) |
 
 Because the filters are day-granular, run each sync with the from-date set to the previous run's date (not the day after) and de-duplicate on `id` + `updated_at`. Endpoints without a filter (customers, enrollments, listings, users, magic links) must be read in full; every record carries `updated_at` so you can diff locally.
 

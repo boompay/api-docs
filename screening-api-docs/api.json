@@ -13248,11 +13248,11 @@
         }
       }
     },
-    "/partner/v1/collections/accounts": {
+    "/partner/v1/outstanding_balance/accounts": {
       "get": {
-        "operationId": "CollectionsAccountsController_findAll",
-        "summary": "List collections accounts",
-        "description": "The residents in collections, with their balance, status, contact attempts, promises and status history, as your Outstanding balance page shows them. Read-only: a read-only API key can call it, and a key limited to some properties gets their residents only. Without `updated_since` it lists the accounts in collections now, whatever their balance; the page's status cards and Outstanding balance count only those owing more than $100. For a nightly load, pass the previous run's start time minus a few minutes as `updated_since` (an overlap is harmless), and upsert accounts, attempts, promises and history by `id`: an account carries its current cycle's records plus those changed since `updated_since`, so older ones you already hold are not repeated. Accounts merged by Boom support stop appearing. Run a load without `updated_since` now and then (weekly is enough): it lists every account in collections with its pending promises and its calls' current results, so it also catches a call result recorded after the account's last change and a promise the AI agent recorded and withdrew within seconds, should a load have landed in between. Pages are offset-based: a full listing can miss an account that leaves collections while you page, so prefer `updated_since` loads.",
+        "operationId": "OutstandingBalanceAccountsController_findAll",
+        "summary": "List Outstanding balance accounts",
+        "description": "The residents on your Outstanding balance page, with their balance, status, contact attempts, promises and status history, as the page shows them. Read-only: a read-only API key can call it, and a key limited to some properties gets their residents only. Without `updated_since` it lists the accounts on the page now, whatever their balance; the page's status cards and Outstanding balance count only those owing more than $100. For a nightly load, pass the previous run's start time minus a few minutes as `updated_since` (an overlap is harmless), and upsert accounts, attempts, promises and history by `id`: an account carries its current cycle's records plus those changed since `updated_since`, so older ones you already hold are not repeated. Accounts merged by Boom support stop appearing. Run a load without `updated_since` now and then (weekly is enough): it lists every account on the page with its pending promises and its calls' current results, so it also catches a call result recorded after the account's last change and a promise the AI agent recorded and withdrew within seconds, should a load have landed in between. Pages are offset-based: a full listing can miss an account that leaves the page while you page, so prefer `updated_since` loads.",
         "parameters": [
           {
             "name": "page",
@@ -13285,7 +13285,7 @@
               "format": "date-time",
               "example": "2026-12-14T06:00:00Z"
             },
-            "description": "Every account, in collections or exited, that changed at or after this time, with the contact attempts and promises created or changed since then. Boom refreshes every active account's balance nightly, so each daily run returns all of them plus the ones that left. An early time backfills the history Boom has."
+            "description": "Every account, on the page or exited, that changed at or after this time, with the contact attempts and promises created or changed since then. Boom refreshes every active account's balance nightly, so each daily run returns all of them plus the ones that left. An early time backfills the history Boom has."
           }
         ],
         "responses": {
@@ -13308,7 +13308,7 @@
                         "items": {
                           "type": "array",
                           "items": {
-                            "$ref": "#/components/schemas/CollectionsAccount"
+                            "$ref": "#/components/schemas/OutstandingBalanceAccount"
                           }
                         }
                       }
@@ -13327,7 +13327,7 @@
             }
           },
           "403": {
-            "description": "Collections is not enabled for your account (`collections_not_enabled`)",
+            "description": "Outstanding balance is not enabled for your account (`outstanding_balance_not_enabled`)",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/X-Request-Id"
@@ -13343,7 +13343,7 @@
           }
         },
         "tags": [
-          "Collections"
+          "Outstanding balance"
         ],
         "security": [
           {
@@ -22981,9 +22981,9 @@
           "error"
         ]
       },
-      "CollectionsContactAttempt": {
+      "OutstandingBalanceContactAttempt": {
         "type": "object",
-        "description": "One call, text or email Boom made to the resident, by the collections agent or started by your staff.",
+        "description": "One call, text or email Boom made to the resident, by the AI agent or started by your staff.",
         "properties": {
           "id": {
             "type": "integer",
@@ -23042,7 +23042,7 @@
           }
         }
       },
-      "CollectionsPromise": {
+      "OutstandingBalancePromise": {
         "type": "object",
         "properties": {
           "id": {
@@ -23085,14 +23085,14 @@
           }
         }
       },
-      "CollectionsAccount": {
+      "OutstandingBalanceAccount": {
         "type": "object",
         "description": "A resident on the Outstanding balance page: one account per resident. Amounts are integer cents. Values listed for `bucket`, `status` and other strings may grow; ignore ones you do not know.",
         "properties": {
           "id": {
             "type": "string",
             "example": "k3Rz9QpL2x",
-            "description": "The account's id: one per resident in collections, the same across calls; it follows the resident when a renewal moves them to a new lease while they are in collections."
+            "description": "The account's id: one per resident on the page, the same across calls; it follows the resident when a renewal moves them to a new lease while they are on the page."
           },
           "property": {
             "type": "object",
@@ -23179,7 +23179,7 @@
           },
           "cycle": {
             "type": "object",
-            "description": "The resident's current monthly collections cycle.",
+            "description": "The resident's current monthly cycle on the page.",
             "properties": {
               "started_on": {
                 "type": "string",
@@ -23216,7 +23216,7 @@
           "exited": {
             "type": "object",
             "nullable": true,
-            "description": "Null while the resident is in collections.",
+            "description": "Null while the resident is on the page.",
             "properties": {
               "exited_at": {
                 "type": "string",
@@ -23285,14 +23285,14 @@
           "contact_attempts": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CollectionsContactAttempt"
+              "$ref": "#/components/schemas/OutstandingBalanceContactAttempt"
             },
             "description": "Newest first: this cycle's, plus, with `updated_since`, any made or changed since then. Upsert by `id`."
           },
           "promises": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CollectionsPromise"
+              "$ref": "#/components/schemas/OutstandingBalancePromise"
             },
             "description": "This cycle's and every pending one, plus, with `updated_since`, any created or changed since then. Upsert by `id`. With `updated_since`, every pending promise is listed and a resolved one comes back as changed, so a pending promise you hold that is missing was withdrawn."
           },
