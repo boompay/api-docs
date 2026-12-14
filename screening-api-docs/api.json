@@ -13356,7 +13356,7 @@
       "get": {
         "operationId": "OutstandingBalanceDailyBalancesController_findAll",
         "summary": "List Outstanding balance accounts on one day",
-        "description": "Every account in collections on `date`, whatever its balance, and the accounts that left collections that day, as they were at the end of that day: balance, age, bucket and status, and what was recovered in the cycle so far. Boom saves a day after its daily balance sync, and a day does not change once it is over, so a nightly load asks for yesterday; a backfill asks for each day in turn. Days are saved from the release of this endpoint on: earlier days, and a day whose sync failed, return an empty list. Read-only, with the same access rules as the accounts list.",
+        "description": "Every account in collections on `date`, whatever its balance, as it was after that day's balance sync: balance, age, bucket and status, and what was recovered in the cycle so far. An account that left collections is listed once more, with its exit, on the first day saved after it left (`exited.exited_at` says when it left). Boom saves a day after its daily balance sync, so a nightly load asks for yesterday; a backfill asks for each day in turn. Days are saved from the release of this endpoint on: earlier days, and a day whose sync failed, return an empty list. Read-only, with the same access rules as the accounts list.",
         "parameters": [
           {
             "name": "date",
@@ -23302,7 +23302,7 @@
           "exited": {
             "type": "object",
             "nullable": true,
-            "description": "Set on the day the account left collections; null otherwise.",
+            "description": "Set on the first day saved after the account left collections; null while it is in collections.",
             "properties": {
               "exited_at": {
                 "type": "string",
