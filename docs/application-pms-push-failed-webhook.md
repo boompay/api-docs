@@ -21,7 +21,7 @@ Delivery, the `X-API-KEY` header, `request_id` and retries work exactly as for e
 
 ## Payload
 
-The application fields are the same as in the other application webhooks, plus `applicant_id`, `pms_push_status`, `error_message` and `failed_at`. Every key below is always present; a missing value is `null`, never an absent key.
+The application fields are the same as in the other application webhooks, plus `applicant_id`, `pms_push_status`, `error_message` and `failed_at`. Every key below is always present, except an applicant's `middle_name`, which is left out when the applicant has none; any other missing value is `null`, never an absent key.
 
 | Field | Description |
 |---|---|
