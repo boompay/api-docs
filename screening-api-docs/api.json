@@ -23482,7 +23482,7 @@
               },
               "outreach_paused": {
                 "type": "boolean",
-                "description": "Your staff paused the agent: the `paused` status, a payment plan or a flexible schedule."
+                "description": "Your staff paused the agent: the `paused` status, or a pause recorded for a payment plan or a flexible schedule. The `payment_plan` status alone does not set it."
               },
               "needs_review": {
                 "type": "boolean",
