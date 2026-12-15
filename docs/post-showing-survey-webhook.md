@@ -2,7 +2,7 @@
 title: Post-showing survey webhook
 ---
 
-Subscribe to **Post showing survey received** on **Settings > API > Webhooks** in the Portal to get a lead's post-showing survey answers the moment they submit them. There is no Partner API endpoint for survey results; this webhook is the way to get them.
+Subscribe to **Post showing survey received** on **Settings > API > Webhooks** in the Portal to get a lead's post-showing survey answers the moment they submit them. To pull surveys submitted before you subscribed, or to catch up on missed deliveries, read `survey_response` on `GET /partner/v1/showings` and `GET /partner/v1/units/{unit_id}/showings`; it returns the same `question_id`, `question`, `type` and `answer` values as this webhook.
 
 Delivery, the `X-API-KEY` header, `request_id` and retries work exactly as for every other [Boom webhook](https://docs.boompay.app/webhooks). Every attempt, successful or failed, appears in the webhook's delivery history in the Portal.
 
