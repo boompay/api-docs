@@ -23287,7 +23287,7 @@
             "type": "string",
             "nullable": true,
             "example": "compliance_hold",
-            "description": "The status the Outstanding balance list shows: `broken_promise`, `contact_exhausted`, `needs_accommodation`, `compliance_hold`, `eviction_filed`, `promise_to_pay`, `payment_plan` or `awaiting_response`."
+            "description": "The status the Outstanding balance list shows: `broken_promise`, `contact_exhausted`, `needs_accommodation`, `compliance_hold`, `eviction_filed`, `promise_to_pay`, `payment_plan`, `scheduled` (not contacted yet), `awaiting_response` or `paused` (by your staff)."
           },
           "cycle_started_on": {
             "type": "string",
@@ -23442,7 +23442,7 @@
             "type": "string",
             "nullable": true,
             "example": "compliance_hold",
-            "description": "The status the Outstanding balance list shows: `broken_promise`, `contact_exhausted`, `needs_accommodation`, `compliance_hold`, `eviction_filed`, `promise_to_pay`, `payment_plan` or `awaiting_response`."
+            "description": "The status the Outstanding balance list shows: `broken_promise`, `contact_exhausted`, `needs_accommodation`, `compliance_hold`, `eviction_filed`, `promise_to_pay`, `payment_plan`, `scheduled` (not contacted yet), `awaiting_response` or `paused` (by your staff)."
           },
           "exited": {
             "type": "object",
@@ -23482,7 +23482,7 @@
               },
               "outreach_paused": {
                 "type": "boolean",
-                "description": "Your staff paused the agent (payment plan or flexible schedule)."
+                "description": "Your staff paused the agent: the `paused` status, a payment plan or a flexible schedule."
               },
               "needs_review": {
                 "type": "boolean",
