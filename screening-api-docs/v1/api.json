@@ -23480,13 +23480,13 @@
             "type": "string",
             "nullable": true,
             "example": "review_needed",
-            "description": "The status card the account counts under: `review_needed`, `payment_arranged` or `awaiting_response`. A Not recoverable bucket comes in a later release as a new value."
+            "description": "The status card the account counts under: `review_needed`, `payment_arranged`, `awaiting_response` or `not_recoverable` (an eviction is filed, or your staff marked the account not recoverable)."
           },
           "status": {
             "type": "string",
             "nullable": true,
             "example": "compliance_hold",
-            "description": "The status the Outstanding balance list shows: `broken_promise`, `contact_exhausted`, `needs_accommodation`, `compliance_hold`, `eviction_filed`, `promise_to_pay`, `payment_plan`, `scheduled` (not contacted yet), `awaiting_response` or `paused` (by your staff)."
+            "description": "The status the Outstanding balance list shows: `broken_promise`, `contact_exhausted`, `needs_accommodation`, `compliance_hold`, `eviction_filed`, `promise_to_pay`, `payment_plan`, `scheduled` (not contacted yet), `awaiting_response`, `paused` (by your staff) or `not_recoverable` (marked by your staff)."
           },
           "cycle_started_on": {
             "type": "string",
@@ -23509,7 +23509,7 @@
               },
               "reason": {
                 "type": "string",
-                "description": "`paid_in_full`, `moved_out`, `eviction_filed` or `resolved_offline`."
+                "description": "`paid_in_full`, `moved_out` or `resolved_offline`; `eviction_filed` on older exits only: an account with an eviction filed now stays in collections, under `not_recoverable`."
               }
             }
           }
@@ -23635,13 +23635,13 @@
             "type": "string",
             "nullable": true,
             "example": "review_needed",
-            "description": "The status card the account counts under: `review_needed`, `payment_arranged` or `awaiting_response`. A Not recoverable bucket comes in a later release as a new value."
+            "description": "The status card the account counts under: `review_needed`, `payment_arranged`, `awaiting_response` or `not_recoverable` (an eviction is filed, or your staff marked the account not recoverable)."
           },
           "status": {
             "type": "string",
             "nullable": true,
             "example": "compliance_hold",
-            "description": "The status the Outstanding balance list shows: `broken_promise`, `contact_exhausted`, `needs_accommodation`, `compliance_hold`, `eviction_filed`, `promise_to_pay`, `payment_plan`, `scheduled` (not contacted yet), `awaiting_response` or `paused` (by your staff)."
+            "description": "The status the Outstanding balance list shows: `broken_promise`, `contact_exhausted`, `needs_accommodation`, `compliance_hold`, `eviction_filed`, `promise_to_pay`, `payment_plan`, `scheduled` (not contacted yet), `awaiting_response`, `paused` (by your staff) or `not_recoverable` (marked by your staff)."
           },
           "exited": {
             "type": "object",
@@ -23654,7 +23654,7 @@
               },
               "reason": {
                 "type": "string",
-                "description": "`paid_in_full`, `moved_out`, `eviction_filed` or `resolved_offline`."
+                "description": "`paid_in_full`, `moved_out` or `resolved_offline`; `eviction_filed` on older exits only: an account with an eviction filed now stays in collections, under `not_recoverable`."
               }
             }
           },
@@ -23748,7 +23748,7 @@
                 },
                 "event": {
                   "type": "string",
-                  "description": "`entered`, `exited`, `status_changed`, `outreach_paused` or `outreach_resumed`."
+                  "description": "`entered`, `exited`, `status_changed`, `outreach_paused`, `outreach_resumed` or `eviction_filed`."
                 },
                 "bucket": {
                   "type": "string",
