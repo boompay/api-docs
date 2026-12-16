@@ -106,16 +106,16 @@ The application fields are the same as in the other application webhooks, plus `
 |---|---|
 | The property has no PMS ID in Boom (PMSs reached through the integration service) | The property is not linked to your property management system in Boom. |
 | The integration service accepted the push and reported that it failed | Boom could not send the application to your property management system. |
-| The property has no Rent Manager connection | The property is not connected to Rent Manager. Connect it in Boom's integration settings. |
-| Rent Manager does not respond, times out or is overloaded | Rent Manager is not responding. |
-| The Rent Manager record Boom was updating was deleted | The Rent Manager record Boom was updating no longer exists. |
-| Rent Manager does not accept Boom for the company | Rent Manager did not accept Boom for this company. Check the company code and that Boom is enabled as an integration partner in Rent Manager. |
-| The Rent Manager user Boom connects as lacks a privilege | The Rent Manager user Boom connects as is missing the "&lt;privilege&gt;" privilege. Grant it in Rent Manager. |
-| The Rent Manager company code is invalid | The Rent Manager company code is not valid. Correct it in the integration settings. |
-| Rent Manager has no company with the company code | Rent Manager has no company with this company code. Correct it in the integration settings. |
-| A charge type is missing in Rent Manager | Rent Manager has no charge type &lt;code&gt;. Add it in Rent Manager or change the charge code in Boom's integration settings. |
-| Rent Manager rejects the data Boom sent | Rent Manager rejected what Boom sent: &lt;Rent Manager's reason&gt; |
-| Boom's own access to Rent Manager is not set up | Boom's access to Rent Manager is not configured. |
+| The property has no Rent Manager connection | The property is not connected to your PMS. Connect it in Boom's integration settings. |
+| Rent Manager does not respond, times out or is overloaded | Your PMS is not responding. |
+| The Rent Manager record Boom was updating was deleted | The record Boom was updating in your PMS no longer exists. |
+| Rent Manager does not accept Boom for the company | Your PMS did not accept Boom for this company. Check the company code and that Boom is enabled as an integration partner in your PMS. |
+| The Rent Manager user Boom connects as lacks a privilege | The PMS user Boom connects as is missing the "&lt;privilege&gt;" privilege. Grant it in your PMS. |
+| The Rent Manager company code is invalid | Your PMS company code is not valid. Correct it in the integration settings. |
+| Rent Manager has no company with the company code | Your PMS has no company with this company code. Correct it in the integration settings. |
+| A charge type is missing in Rent Manager | Your PMS has no charge type &lt;code&gt;. Add it in your PMS or change the charge code in Boom's integration settings. |
+| Rent Manager rejects the data Boom sent | Your PMS rejected what Boom sent: &lt;reason&gt; |
+| Boom's own access to Rent Manager is not set up | Boom's access to your PMS is not configured. |
 | Any other cause, for example the integration service rejects the request or cannot be reached | Boom could not send the application to your property management system. |
 
 ## When the event is sent
