@@ -13471,7 +13471,7 @@
       "get": {
         "operationId": "OutstandingBalanceDailyBalancesController_findAll",
         "summary": "List Outstanding balance accounts on one day",
-        "description": "Every account in collections on `date`, whatever its balance, as it was after that day's balance sync: balance, age, bucket and status, and what was recovered in the cycle so far. An account that left collections is listed once more, with its exit, on the first day saved after it left (`exited.exited_at` says when it left). Boom saves a day after its daily balance sync, so a nightly load asks for yesterday; a backfill asks for each day in turn. Days are saved from the release of this endpoint on: earlier days, and a day whose sync failed, return an empty list. Read-only, with the same access rules as the accounts list.",
+        "description": "Every account in collections on `date`, whatever its balance, as it was after that day's balance sync: property, balance, age, bucket and status, and what was recovered in the cycle so far. An account that left collections is listed once more, with its exit, on the first day saved after it left (`exited.exited_at` says when it left). Boom saves a day after its daily balance sync, so a nightly load asks for yesterday; a backfill asks for each day in turn. Days are saved from the release of this endpoint on: earlier days, and a day whose sync failed, return an empty list. Read-only, with the same access rules as the accounts list.",
         "parameters": [
           {
             "name": "date",
@@ -23460,6 +23460,16 @@
           "date": {
             "type": "string",
             "format": "date"
+          },
+          "property": {
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LeadProperty"
+              }
+            ],
+            "nullable": true,
+            "description": "The property of the account's lease that day, as in the accounts list. Null when the lease is not linked to a property in Boom."
           },
           "balance_cents": {
             "type": "integer",
