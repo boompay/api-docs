@@ -13423,6 +13423,229 @@
           }
         }
       }
+    },
+    "/partner/v2/outstanding_balance/accounts": {
+      "get": {
+        "operationId": "OutstandingBalanceAccountsController_findAll",
+        "summary": "List Outstanding balance accounts",
+        "description": "The residents on your Outstanding balance page, with their balance, status, contact attempts, the agent's payment reminders, promises and status history, as the page shows them. Read-only: a read-only API key can call it, and a key limited to some properties gets their residents only. Without `updated_since` it lists the accounts the page lists now: in collections and owing more than $100. For a nightly load, pass the previous run's start time minus a few minutes as `updated_since` (an overlap is harmless), and upsert accounts, attempts, reminders, promises and history by `id`: an account carries its current cycle's records plus those changed since `updated_since`, so older ones you already hold are not repeated. Accounts merged by Boom support stop appearing. Run a load without `updated_since` now and then (weekly is enough): it lists every account on the page with its pending promises, so it also catches a promise the AI agent recorded and withdrew within seconds, should a load have landed in between. A call's result, recorded minutes after the call, counts as a change of its attempt. Pages are offset-based: a full listing can miss an account that leaves the page while you page, so prefer `updated_since` loads.",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Values above 100 are clamped to 100 on this endpoint: each account carries its contact attempts, promises and history."
+          },
+          {
+            "name": "updated_since",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "example": "2026-12-14T06:00:00Z"
+            },
+            "description": "Every account, on the page or exited and at any balance, that changed at or after this time, with the contact attempts, reminders and promises created or changed since then, so an account that drops to $100 or less or leaves the page comes once more, with what was paid on it. Boom refreshes every active account's balance nightly, so each daily run returns all of them plus the ones that left. An early time backfills the history Boom has."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PaginatedResponse"
+                    },
+                    {
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/OutstandingBalanceAccount"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "403": {
+            "description": "Outstanding balance is not enabled for your account (`outstanding_balance_not_enabled`)",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Outstanding balance"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/partner/v2/outstanding_balance/daily_balances": {
+      "get": {
+        "operationId": "OutstandingBalanceDailyBalancesController_findAll",
+        "summary": "List Outstanding balance accounts on one day",
+        "description": "Every account in collections on `date`, whatever its balance, as it was after that day's balance sync: property, balance, age, bucket and status, and what was paid since Boom's first contact in the cycle. An account that left collections is listed once more, with its exit, on the first day saved after it left (`exited.exited_at` says when it left). Boom saves a day after its daily balance sync, so a nightly load asks for yesterday; a backfill asks for each day in turn. Days are saved from the release of this endpoint on: earlier days, and a day whose sync failed, return an empty list. Read-only, with the same access rules as the accounts list.",
+        "parameters": [
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-14"
+            },
+            "description": "The day, `YYYY-MM-DD`. Today or earlier."
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 20
+            },
+            "description": "Values above 1000 are clamped to 1000 on this endpoint."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PaginatedResponse"
+                    },
+                    {
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/OutstandingBalanceDailyBalance"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`date` is missing, not a date, or in the future",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidatorResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "403": {
+            "description": "Outstanding balance is not enabled for your account (`outstanding_balance_not_enabled`)",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Outstanding balance"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
     }
   },
   "info": {
@@ -23198,6 +23421,477 @@
         "required": [
           "error"
         ]
+      },
+      "OutstandingBalanceContactAttempt": {
+        "type": "object",
+        "description": "One call, text or email Boom made to the resident, by the AI agent or started by your staff.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 812
+          },
+          "attempted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "channel": {
+            "type": "string",
+            "example": "ai_call",
+            "description": "`ai_call`, `sms`, `email` or `call` (a call your staff dialled from the page; the browser places it, so its status is `unknown`). More values may come."
+          },
+          "trigger_source": {
+            "type": "string",
+            "example": "scheduled",
+            "description": "`scheduled` (the agent's own sequence) or `manual` (started by your staff)."
+          },
+          "status": {
+            "type": "string",
+            "example": "placed",
+            "description": "`placed` (sent or dialed), `blocked` (stopped before sending, see `blocked_reason`), `failed`, or `unknown` (handed to the provider, outcome never confirmed)."
+          },
+          "call_result": {
+            "type": "string",
+            "nullable": true,
+            "example": "voicemail",
+            "description": "Calls only: `answered`, `no_answer`, `voicemail` or `disconnected` (number not in service). Null for texts and emails, and until the call is analyzed, usually a few minutes after it ends."
+          },
+          "call_duration_secs": {
+            "type": "integer",
+            "nullable": true,
+            "example": 95
+          },
+          "blocked_reason": {
+            "type": "string",
+            "nullable": true,
+            "example": "contact_suppressed",
+            "description": "Why it did not go out, when `status` is `blocked`; `browser_dial_unconfirmed` on a staff `call`, whose outcome Boom never sees."
+          },
+          "call_stage": {
+            "type": "string",
+            "nullable": true,
+            "example": "first_notice"
+          },
+          "attempt_number": {
+            "type": "integer",
+            "nullable": true,
+            "example": 1
+          },
+          "message_template": {
+            "type": "string",
+            "nullable": true,
+            "example": "balance_due_reminder",
+            "description": "Texts and emails: the sequence step's template, or `custom`."
+          }
+        }
+      },
+      "OutstandingBalancePromise": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 57
+          },
+          "amount_cents": {
+            "type": "integer",
+            "example": 12550
+          },
+          "promised_for": {
+            "type": "string",
+            "format": "date",
+            "description": "The resident's local day."
+          },
+          "status": {
+            "type": "string",
+            "example": "pending",
+            "description": "`pending`, `kept` or `broken`."
+          },
+          "paid_on": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "When a broken promise was paid late; null while unpaid."
+          },
+          "source": {
+            "type": "string",
+            "example": "ai_agent",
+            "description": "`ai_agent` or `manual` (logged by your staff)."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resolved_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        }
+      },
+      "OutstandingBalancePromiseReminder": {
+        "type": "object",
+        "description": "One payment reminder the agent sent about a promise to pay, by text, email or both.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 90211
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "example": "on_day",
+            "description": "`on_day` (the day the payment was promised for) or `day_before`."
+          },
+          "promise_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The promises it reminded of (`promises[].id`)."
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "channel": {
+                  "type": "string",
+                  "example": "sms",
+                  "description": "`sms` or `email`."
+                },
+                "status": {
+                  "type": "string",
+                  "example": "sent",
+                  "description": "`sent`, `failed`, or `sending` until the provider confirms it went out."
+                }
+              }
+            }
+          }
+        }
+      },
+      "OutstandingBalanceDailyBalance": {
+        "type": "object",
+        "description": "One account as it was at the end of one day.",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "example": "Xc9kLm2",
+            "description": "The account's `id` in the accounts list."
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "property": {
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LeadProperty"
+              }
+            ],
+            "nullable": true,
+            "description": "The property of the account's lease that day, as in the accounts list. Null when the lease is not linked to a property in Boom."
+          },
+          "balance_cents": {
+            "type": "integer",
+            "example": 48000
+          },
+          "days_overdue": {
+            "type": "integer",
+            "nullable": true,
+            "example": 13,
+            "description": "Null when the resident could not be aged."
+          },
+          "overdue_bucket": {
+            "type": "string",
+            "example": "days_10_19",
+            "description": "`current`, `days_1_4`, `days_5_9`, `days_10_19`, `days_20_plus` or `unknown`."
+          },
+          "bucket": {
+            "type": "string",
+            "nullable": true,
+            "example": "review_needed",
+            "description": "The status card the account counts under: `review_needed`, `payment_arranged`, `awaiting_response` or `not_recoverable` (an eviction is filed, or your staff marked the account not recoverable)."
+          },
+          "status": {
+            "type": "string",
+            "nullable": true,
+            "example": "compliance_hold",
+            "description": "The status the Outstanding balance list shows: `broken_promise`, `contact_exhausted`, `needs_accommodation`, `compliance_hold`, `opted_out` (the resident asked to stop texts, calls or email, and your staff have not reviewed it yet), `eviction_filed`, `promise_to_pay`, `payment_plan`, `scheduled` (not contacted yet), `awaiting_response`, `paused` (by your staff) or `not_recoverable` (marked by your staff)."
+          },
+          "cycle_started_on": {
+            "type": "string",
+            "format": "date",
+            "description": "First day of the account's monthly cycle that day."
+          },
+          "collected_cents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "What the resident had paid since Boom's first placed contact in the cycle, as of that day's sync (the account's `cycle.collected_cents` then); null if not contacted in the cycle. A month's final Recovered is the last day of the month, summed over the accounts whose cycle started that month."
+          },
+          "exited": {
+            "type": "object",
+            "nullable": true,
+            "description": "Set on the first day saved after the account left collections; null while it is in collections.",
+            "properties": {
+              "exited_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "reason": {
+                "type": "string",
+                "description": "`paid_in_full`, `moved_out` or `resolved_offline`; `eviction_filed` on older exits only: an account with an eviction filed now stays in collections, under `not_recoverable`."
+              }
+            }
+          }
+        }
+      },
+      "OutstandingBalanceAccount": {
+        "type": "object",
+        "description": "A resident on the Outstanding balance page: one account per resident. Amounts are integer cents. Values listed for `bucket`, `status` and other strings may grow; ignore ones you do not know.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "k3Rz9QpL2x",
+            "description": "The account's id: one per resident on the page, the same across calls; it follows the resident when a renewal moves them to a new lease while they are on the page."
+          },
+          "property": {
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LeadProperty"
+              }
+            ],
+            "nullable": true,
+            "description": "Null when the lease is not linked to a property in Boom."
+          },
+          "unit_name": {
+            "type": "string",
+            "nullable": true,
+            "example": "4B"
+          },
+          "resident": {
+            "type": "object",
+            "properties": {
+              "first_name": {
+                "type": "string",
+                "nullable": true
+              },
+              "last_name": {
+                "type": "string",
+                "nullable": true
+              },
+              "pms_tenant_id": {
+                "type": "string",
+                "nullable": true,
+                "description": "The resident's tenant id in your property management system."
+              }
+            }
+          },
+          "lease": {
+            "type": "object",
+            "properties": {
+              "external_id": {
+                "type": "string",
+                "nullable": true,
+                "description": "The lease id in your property management system."
+              },
+              "status": {
+                "type": "string",
+                "nullable": true,
+                "description": "`active`, `past` or `future`."
+              },
+              "move_out_date": {
+                "type": "string",
+                "nullable": true,
+                "format": "date"
+              }
+            }
+          },
+          "balance": {
+            "type": "object",
+            "properties": {
+              "balance_cents": {
+                "type": "integer",
+                "example": 48000
+              },
+              "synced_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the balance was last read from your property management system (daily)."
+              },
+              "days_overdue": {
+                "type": "integer",
+                "nullable": true,
+                "example": 13,
+                "description": "Null when the resident could not be aged."
+              },
+              "overdue_bucket": {
+                "type": "string",
+                "example": "days_10_19",
+                "description": "`current`, `days_1_4`, `days_5_9`, `days_10_19`, `days_20_plus` or `unknown`."
+              },
+              "last_payment_on": {
+                "type": "string",
+                "nullable": true,
+                "format": "date"
+              }
+            }
+          },
+          "cycle": {
+            "type": "object",
+            "description": "The resident's current monthly cycle on the page.",
+            "properties": {
+              "started_on": {
+                "type": "string",
+                "format": "date"
+              },
+              "entry_balance_cents": {
+                "type": "integer",
+                "nullable": true
+              },
+              "first_contact_balance_cents": {
+                "type": "integer",
+                "nullable": true,
+                "description": "The balance when Boom first reached the resident this cycle; null if not reached."
+              },
+              "collected_cents": {
+                "type": "integer",
+                "nullable": true,
+                "description": "What the resident paid since Boom's first placed contact in this cycle, from the payments in your property management system; returned and voided payments, and payments entered before the contact, are left out. Credits and adjustments do not count. Refreshed after each balance sync: null until the first sync after the contact, 0 when nothing was paid, and it can go down when a payment is returned. The page's Recovered for a month adds it up over the cycles that started that month."
+              }
+            }
+          },
+          "bucket": {
+            "type": "string",
+            "nullable": true,
+            "example": "review_needed",
+            "description": "The status card the account counts under: `review_needed`, `payment_arranged`, `awaiting_response` or `not_recoverable` (an eviction is filed, or your staff marked the account not recoverable)."
+          },
+          "status": {
+            "type": "string",
+            "nullable": true,
+            "example": "compliance_hold",
+            "description": "The status the Outstanding balance list shows: `broken_promise`, `contact_exhausted`, `needs_accommodation`, `compliance_hold`, `opted_out` (the resident asked to stop texts, calls or email, and your staff have not reviewed it yet), `eviction_filed`, `promise_to_pay`, `payment_plan`, `scheduled` (not contacted yet), `awaiting_response`, `paused` (by your staff) or `not_recoverable` (marked by your staff)."
+          },
+          "exited": {
+            "type": "object",
+            "nullable": true,
+            "description": "Null while the resident is on the page.",
+            "properties": {
+              "exited_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "reason": {
+                "type": "string",
+                "description": "`paid_in_full`, `moved_out` or `resolved_offline`; `eviction_filed` on older exits only: an account with an eviction filed now stays in collections, under `not_recoverable`."
+              }
+            }
+          },
+          "flags": {
+            "type": "object",
+            "properties": {
+              "do_not_contact": {
+                "type": "boolean",
+                "description": "The account is on a cease contact or legal protection hold. A resident who opted out of texts, calls or email is not flagged here: see `status` and `status_history`."
+              },
+              "compliance_hold": {
+                "type": "boolean",
+                "description": "Outreach is on hold (dispute, cease contact, legal protection, eviction watch) or turned off in your property management system."
+              },
+              "outreach_disabled_in_pms": {
+                "type": "boolean",
+                "nullable": true,
+                "description": "As your property management system reports it; null when it does not report it."
+              },
+              "sms_opted_out": {
+                "type": "boolean",
+                "nullable": true,
+                "description": "Opted out of texts in your property management system, as of the last daily sync; null when it does not report it. An opt-out the resident sent to Boom is in `status` and `status_history` instead."
+              },
+              "outreach_paused": {
+                "type": "boolean",
+                "description": "Your staff paused the agent: the `paused` status, or a pause recorded for a payment plan or a flexible schedule. The `payment_plan` status alone does not set it."
+              },
+              "needs_review": {
+                "type": "boolean",
+                "description": "The account is in the review_needed bucket."
+              },
+              "review_suggestion_pending": {
+                "type": "boolean",
+                "description": "The agent suggested a status change that awaits your staff."
+              },
+              "eviction_status": {
+                "type": "string",
+                "nullable": true,
+                "description": "`no`, `watch` or `yes`, as your property management system reports it."
+              }
+            }
+          },
+          "payment_link": {
+            "type": "object",
+            "description": "This cycle's texts and emails from a standard template. They carry your pay link when one is set up for you, otherwise a pointer to the resident portal.",
+            "properties": {
+              "sent": {
+                "type": "boolean"
+              },
+              "last_sent_at": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              }
+            }
+          },
+          "contact_attempts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutstandingBalanceContactAttempt"
+            },
+            "description": "Newest first: this cycle's, plus, with `updated_since`, any made or changed since then. Upsert by `id`."
+          },
+          "promise_reminders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutstandingBalancePromiseReminder"
+            },
+            "description": "Payment reminders the agent sent about the account's promises: this cycle's, plus, with `updated_since`, any sent since then. Upsert by `id`; reminder ids are not contact attempt ids."
+          },
+          "promises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutstandingBalancePromise"
+            },
+            "description": "This cycle's and every pending one, plus, with `updated_since`, any created or changed since then. Upsert by `id`. With `updated_since`, every pending promise is listed and a resolved one comes back as changed, so a pending promise you hold that is missing was withdrawn."
+          },
+          "status_history": {
+            "type": "array",
+            "description": "Oldest first: this cycle's, plus, with `updated_since`, any since then. Upsert by `id`.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "occurred_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "event": {
+                  "type": "string",
+                  "description": "`entered`, `exited`, `status_changed`, `outreach_paused`, `outreach_resumed`, `opted_out` (the resident asked to stop texts, calls or email), `opted_in` (back into texts), `opt_out_reviewed` (by your staff) or `eviction_filed`."
+                },
+                "bucket": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "The bucket of the status the event set, before holds and pauses; null when it set none."
+                }
+              }
+            }
+          }
+        }
       },
       "PropertyOwner": {
         "type": "object",
