@@ -23496,7 +23496,7 @@
             "type": "string",
             "nullable": true,
             "example": "compliance_hold",
-            "description": "The status the Outstanding balance list shows: `broken_promise`, `contact_exhausted`, `needs_accommodation`, `compliance_hold`, `eviction_filed`, `promise_to_pay`, `payment_plan`, `scheduled` (not contacted yet), `awaiting_response`, `paused` (by your staff) or `not_recoverable` (marked by your staff)."
+            "description": "The status the Outstanding balance list shows: `broken_promise`, `contact_exhausted`, `needs_accommodation`, `compliance_hold`, `opted_out` (the resident asked to stop texts, calls or email, and your staff have not reviewed it yet), `eviction_filed`, `promise_to_pay`, `payment_plan`, `scheduled` (not contacted yet), `awaiting_response`, `paused` (by your staff) or `not_recoverable` (marked by your staff)."
           },
           "cycle_started_on": {
             "type": "string",
@@ -23651,7 +23651,7 @@
             "type": "string",
             "nullable": true,
             "example": "compliance_hold",
-            "description": "The status the Outstanding balance list shows: `broken_promise`, `contact_exhausted`, `needs_accommodation`, `compliance_hold`, `eviction_filed`, `promise_to_pay`, `payment_plan`, `scheduled` (not contacted yet), `awaiting_response`, `paused` (by your staff) or `not_recoverable` (marked by your staff)."
+            "description": "The status the Outstanding balance list shows: `broken_promise`, `contact_exhausted`, `needs_accommodation`, `compliance_hold`, `opted_out` (the resident asked to stop texts, calls or email, and your staff have not reviewed it yet), `eviction_filed`, `promise_to_pay`, `payment_plan`, `scheduled` (not contacted yet), `awaiting_response`, `paused` (by your staff) or `not_recoverable` (marked by your staff)."
           },
           "exited": {
             "type": "object",
@@ -23687,7 +23687,7 @@
               "sms_opted_out": {
                 "type": "boolean",
                 "nullable": true,
-                "description": "As of the last daily sync; null when your property management system does not report it."
+                "description": "Opted out of texts in your property management system, as of the last daily sync; null when it does not report it. An opt-out the resident sent to Boom is in `status` and `status_history` instead."
               },
               "outreach_paused": {
                 "type": "boolean",
@@ -23758,7 +23758,7 @@
                 },
                 "event": {
                   "type": "string",
-                  "description": "`entered`, `exited`, `status_changed`, `outreach_paused`, `outreach_resumed` or `eviction_filed`."
+                  "description": "`entered`, `exited`, `status_changed`, `outreach_paused`, `outreach_resumed`, `opted_out` (the resident asked to stop texts, calls or email), `opted_in` (back into texts), `opt_out_reviewed` (by your staff) or `eviction_filed`."
                 },
                 "bucket": {
                   "type": "string",
