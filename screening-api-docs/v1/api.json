@@ -23673,7 +23673,7 @@
             "properties": {
               "do_not_contact": {
                 "type": "boolean",
-                "description": "The resident asked not to be contacted, or is legally protected."
+                "description": "The account is on a cease contact or legal protection hold. A resident who opted out of texts, calls or email is not flagged here: see `status` and `status_history`."
               },
               "compliance_hold": {
                 "type": "boolean",
