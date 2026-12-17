@@ -13461,7 +13461,7 @@
               "format": "date-time",
               "example": "2026-12-14T06:00:00Z"
             },
-            "description": "Every account, on the page or exited and at any balance, that changed at or after this time, with the contact attempts, reminders and promises created or changed since then, so an account that drops to $100 or less or leaves the page comes once more, with what was recovered on it. Boom refreshes every active account's balance nightly, so each daily run returns all of them plus the ones that left. An early time backfills the history Boom has."
+            "description": "Every account, on the page or exited and at any balance, that changed at or after this time, with the contact attempts, reminders and promises created or changed since then, so an account that drops to $100 or less or leaves the page comes once more, with what was paid on it. Boom refreshes every active account's balance nightly, so each daily run returns all of them plus the ones that left. An early time backfills the history Boom has."
           }
         ],
         "responses": {
@@ -13532,7 +13532,7 @@
       "get": {
         "operationId": "OutstandingBalanceDailyBalancesController_findAll",
         "summary": "List Outstanding balance accounts on one day",
-        "description": "Every account in collections on `date`, whatever its balance, as it was after that day's balance sync: property, balance, age, bucket and status, and what was recovered in the cycle so far. An account that left collections is listed once more, with its exit, on the first day saved after it left (`exited.exited_at` says when it left). Boom saves a day after its daily balance sync, so a nightly load asks for yesterday; a backfill asks for each day in turn. Days are saved from the release of this endpoint on: earlier days, and a day whose sync failed, return an empty list. Read-only, with the same access rules as the accounts list.",
+        "description": "Every account in collections on `date`, whatever its balance, as it was after that day's balance sync: property, balance, age, bucket and status, and what was paid since Boom's first contact in the cycle. An account that left collections is listed once more, with its exit, on the first day saved after it left (`exited.exited_at` says when it left). Boom saves a day after its daily balance sync, so a nightly load asks for yesterday; a backfill asks for each day in turn. Days are saved from the release of this endpoint on: earlier days, and a day whose sync failed, return an empty list. Read-only, with the same access rules as the accounts list.",
         "parameters": [
           {
             "name": "date",
@@ -23629,7 +23629,7 @@
           "collected_cents": {
             "type": "integer",
             "nullable": true,
-            "description": "What was recovered in the cycle as of that day (the account's `cycle.collected_cents` then); null if not contacted in the cycle. A month's final Recovered is the last day of the month, summed over the accounts whose cycle started that month."
+            "description": "What the resident had paid since Boom's first placed contact in the cycle, as of that day's sync (the account's `cycle.collected_cents` then); null if not contacted in the cycle. A month's final Recovered is the last day of the month, summed over the accounts whose cycle started that month."
           },
           "exited": {
             "type": "object",
@@ -23760,7 +23760,7 @@
               "collected_cents": {
                 "type": "integer",
                 "nullable": true,
-                "description": "How far the balance has dropped since Boom's first placed contact in this cycle, never negative; null if not contacted this cycle. Any drop counts (payments, credits, adjustments). The page's Recovered for a month adds it up over the cycles that started that month."
+                "description": "What the resident paid since Boom's first placed contact in this cycle, from the payments in your property management system; returned and voided payments, and payments entered before the contact, are left out. Credits and adjustments do not count. Refreshed after each balance sync: null until the first sync after the contact, 0 when nothing was paid, and it can go down when a payment is returned. The page's Recovered for a month adds it up over the cycles that started that month."
               }
             }
           },
