@@ -304,7 +304,7 @@
   {
     "op": "replace",
     "path": "/components/schemas/FieldErrorResponse/properties/error/properties/fields/description",
-    "value": "Sent with code `pms_controlled_fields`: every field that was refused because the PMS controls it, named like the `pms_overrides` keys. A pet change is listed as `cats_allowed`, `dogs_allowed` or `dog_size`, and an owner change as `property_owner_name`, `property_owner_email` or `property_owner_phone`. Sent with code `invalid_units`: each refused unit once, as `units[<index>]`."
+    "value": "Sent with code `pms_controlled_fields`: every field that was refused because the PMS controls it, named like the `pms_overrides` keys. A pet change is listed as `cats_allowed`, `dogs_allowed` or `dog_size`, and an owner change as `property_owner_name`, `property_owner_email` or `property_owner_phone`. Sent with code `invalid_units`: each refused unit once, as `units[<index>]`. Sent with code `missing_landlord_details`: the landlord fields a `Rent` address is missing, from `landlord_name`, `landlord_email` and `landlord_phone`."
   },
   {
     "op": "add",
