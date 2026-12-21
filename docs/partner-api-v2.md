@@ -91,6 +91,16 @@ A generic application is started from a generic application option (a pre-approv
 
 Applications in v2 also carry `generic_application_option_id` and `generic_application_option_label`: the option the application was started from, kept once its unit is set, or `null` for an application started for a unit.
 
+### Actions made with an API key name the key in the activity log
+
+Add a housing history address, Update a landlord's contact and Re-send the landlord survey credit what they do to the API key the call was made with. In `GET /partner/v2/applications/activity_logs` and `GET /partner/v2/applications/{id}/activity_logs`, the `actor` of those entries names the key:
+
+| | v1 | v2 |
+|---|---|---|
+| `actor` of an action credited to an API key | `{"type": "partner", "name": "<company name>"}` | `{"type": "api_key", "name": "<API key name>"}` |
+
+`name` is the key's name as set under Settings → API when the action was made, so it doesn't change when the key is renamed or deleted. A key saved without a name reads as `****` and the last four characters of its access key. Every other `actor` is the same in both versions, and the portal's activity log credits the key in both.
+
 ## What does not change
 
 - Every other endpoint, field and error is the same as in v1. The property and unit fields added with the PMS-controlled field rule (`property_type`, `amenities`, `pet_policy`, `pms_id`, `pms_overrides`, `listing_url`, the unit's `beds`, `lease_terms`, manufactured housing fields and the rest) are returned and accepted by both versions.
@@ -105,5 +115,6 @@ Applications in v2 also carry `generic_application_option_id` and `generic_appli
 4. If your PMS units come through integration credentials, handle `422` `pms_controlled_fields` on unit updates, or send `pms_overrides` with `false` for those fields along with the change.
 5. If you create properties with `units`, handle `422` `invalid_units` and `400` for a unit field of the wrong type: nothing is created, where v1 skipped the bad units or dropped the bad values.
 6. If you read a unit's `verification_template_id`, expect the unit's own template where it has one.
-7. Change the base path from `/partner/v1/` to `/partner/v2/`, starting with `authenticate`. Try it on `api.sandbox.boompay.app` first.
-8. Keep handling webhook payloads as before.
+7. If you read `actor.type` from the activity log, handle `api_key`.
+8. Change the base path from `/partner/v1/` to `/partner/v2/`, starting with `authenticate`. Try it on `api.sandbox.boompay.app` first.
+9. Keep handling webhook payloads as before.
