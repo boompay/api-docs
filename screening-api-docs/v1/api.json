@@ -18651,7 +18651,7 @@
             "properties": {
               "added_by_type": {
                 "type": "string",
-                "description": "The kind of account that added the address, for example `Boom::Partner::User` for a user in the portal.",
+                "description": "The kind of account that added the address: `Boom::Partner::User` for an address added in the portal, `ApiKey` for one added through the Partner API.",
                 "example": "Boom::Partner::User"
               },
               "added_at": {
