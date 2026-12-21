@@ -9069,7 +9069,7 @@
             }
           },
           "400": {
-            "description": "A required detail is missing or invalid (for example `first_name is required`, `At least one of email, phone or external_id is required`, an out-of-range portfolio_size, `Invalid lead source`, or a lead_stage_id that is not an Owner pipeline stage)",
+            "description": "A required detail is missing or invalid (for example `first_name is required`, `At least one of email, phone or external_id is required`, an out-of-range portfolio_size, `Invalid lead source`, or a lead_stage_id that is not an Owner pipeline stage), or a property address over 255 characters or more than 50 property addresses",
             "content": {
               "application/json": {
                 "schema": {
@@ -9368,6 +9368,17 @@
                       "Cold"
                     ]
                   }
+                },
+                "swap_property_addresses": {
+                  "summary": "Add one property address and remove another",
+                  "value": {
+                    "add_property_addresses": [
+                      "3 Pine Rd, Tulsa, OK 74105"
+                    ],
+                    "remove_property_addresses": [
+                      "9 Elm Ave, Tulsa, OK 74104"
+                    ]
+                  }
                 }
               }
             }
@@ -9438,7 +9449,7 @@
             }
           },
           "422": {
-            "description": "Validation failed, or a tag error (see the codes above). Nothing was saved.",
+            "description": "Validation failed, or a tag or property address error (see the codes above). Nothing was saved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9485,6 +9496,28 @@
                         "message": "An account can have up to 200 tags",
                         "status": 422,
                         "code": "partner_tag_limit_reached",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "invalid_property_address": {
+                    "summary": "A property address over 255 characters",
+                    "value": {
+                      "error": {
+                        "message": "Property addresses must be 255 characters or fewer",
+                        "status": 422,
+                        "code": "invalid_property_address",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "too_many_property_addresses": {
+                    "summary": "The lead would have more than 50 property addresses",
+                    "value": {
+                      "error": {
+                        "message": "A lead can have at most 50 property addresses",
+                        "status": 422,
+                        "code": "too_many_property_addresses",
                         "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
                       }
                     }
@@ -22084,6 +22117,17 @@
             "nullable": true,
             "description": "Name of the owner's current property manager."
           },
+          "property_addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "12 Oak St, Tulsa, OK 74103",
+              "9 Elm Ave, Tulsa, OK 74104"
+            ],
+            "description": "Free-text property addresses of the homes the owner wants managed, in the order they were added. An empty list when there are none, never missing."
+          },
           "message": {
             "type": "string",
             "example": "Looking for a new property manager",
@@ -22123,7 +22167,8 @@
           "is_deleted",
           "created_at",
           "updated_at",
-          "tags"
+          "tags",
+          "property_addresses"
         ]
       },
       "CreateOwnerLeadRequest": {
@@ -22177,6 +22222,19 @@
             "maxLength": 255,
             "example": "Acme Property Management",
             "description": "Name of the owner's current property manager (at most 255 characters)."
+          },
+          "property_addresses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "example": [
+              "12 Oak St, Tulsa, OK 74103",
+              "9 Elm Ave, Tulsa, OK 74104"
+            ],
+            "description": "Free-text property addresses of the homes the owner wants managed. Blank entries and repeats (ignoring case and extra spaces) are dropped. When the request matches an existing owner lead, the addresses it lacks are added and none are removed. At most 255 characters each and 50 per lead.",
+            "maxItems": 50
           },
           "message": {
             "type": "string",
@@ -22306,6 +22364,28 @@
             "example": "Acme Property Management",
             "description": "Name of the owner's current property manager (at most 255 characters). Send null to clear.",
             "nullable": true
+          },
+          "add_property_addresses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "example": [
+              "3 Pine Rd, Tulsa, OK 74105"
+            ],
+            "description": "Property addresses to add. An address the lead already has, ignoring case and extra spaces, is kept once. Applied after `remove_property_addresses`. At most 255 characters each and 50 per lead.",
+            "maxItems": 50
+          },
+          "remove_property_addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "9 Elm Ave, Tulsa, OK 74104"
+            ],
+            "description": "Property addresses to remove, matched ignoring case and extra spaces. An address the lead doesn't have is skipped. Applied before `add_property_addresses`."
           },
           "lead_stage_id": {
             "type": "string",
