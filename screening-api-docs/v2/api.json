@@ -22356,7 +22356,7 @@
               "12 Oak St, Tulsa, OK 74103",
               "9 Elm Ave, Tulsa, OK 74104"
             ],
-            "description": "Free-text property addresses of the homes the owner wants managed. Blank entries and repeats (ignoring case and extra spaces) are dropped. When the request matches an existing owner lead, the addresses it lacks are added and none are removed. At most 255 characters each and 50 per lead.",
+            "description": "Free-text property addresses of the homes the owner wants managed. Blank entries and repeats (ignoring case and extra spaces) are dropped. When the request matches an existing owner lead, the addresses it lacks are added and none are removed. At most 255 characters each and 50 per lead. Addresses that would take an existing lead past 50 are skipped and the request still succeeds; compare the returned `property_addresses`.",
             "maxItems": 50
           },
           "message": {

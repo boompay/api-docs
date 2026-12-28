@@ -57,7 +57,7 @@ Delivery, the `X-API-KEY` header, `request_id` and retries work exactly as for e
 
 ## Property addresses on later changes
 
-Boom has no separate event for a lead being updated. An address added to an existing owner lead, by a repeat inquiry, the Portal or `PATCH /partner/v1/owner_leads/{lead_id}`, is not sent in a webhook. Read it with `GET /partner/v1/owner_leads/{lead_id}`, whose `ETag` changes when the lead does.
+When an owner lead's property addresses change after it was created, Boom sends the [Lead updated webhook](https://docs.boompay.app/lead-updated-webhook) with the current list.
 
 ## Retries
 
