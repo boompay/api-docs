@@ -20,7 +20,7 @@ Delivery, the `X-API-KEY` header, `request_id` and retries work exactly as for e
 
 ## Payload
 
-The same fields as [`lead_created`](https://docs.boompay.app/lead-created-webhook), with their current values, plus `updated_at`.
+The same fields as [`lead_created`](https://docs.boompay.app/lead-created-webhook) except `assigned_users`, with their current values, plus `updated_at`.
 
 | Field | Description |
 |---|---|

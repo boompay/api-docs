@@ -32,6 +32,35 @@ Delivery, the `X-API-KEY` header, `request_id` and retries work exactly as for e
 | `unit_id`, `unit_name` | The unit the lead asked about; `null` when none. |
 | `property_addresses` | Owner leads only: the free-text property addresses of the homes the owner wants managed, in the order they were added; an empty list when there are none. The key is left out for tenant and realtor leads. |
 | `created_at` | When the lead was created (ISO 8601). |
+| `assigned_users` | The users assigned to the lead as it was created, each with `id`, `email` and `name`; an empty list when there are none. See [Assigned users](#assigned-users). |
+
+### Example: a lead created with an assignee
+
+```json
+{
+  "event": "lead_created",
+  "lead_id": "k3w9pq7lmz2xv8rt",
+  "first_name": "Sam",
+  "last_name": "Lee",
+  "email": "sam.lee@example.com",
+  "phone": "+15125550123",
+  "lead_type": "tenant",
+  "source": "Walk-in",
+  "property_id": "b610f1pr02xt5fgf",
+  "property_name": "Maple Court",
+  "unit_id": "lvg3v2gj40ogv4ir",
+  "unit_name": "212",
+  "created_at": "2026-12-22T21:05:55+00:00",
+  "assigned_users": [
+    {
+      "id": "u72hd0w4ns9cqe1j",
+      "email": "alex@example.com",
+      "name": "Alex Rivera"
+    }
+  ],
+  "request_id": "<request id>"
+}
+```
 
 ### Example: an owner lead
 
@@ -51,9 +80,18 @@ Delivery, the `X-API-KEY` header, `request_id` and retries work exactly as for e
   "unit_name": null,
   "property_addresses": ["12 Oak St, Tulsa, OK 74103", "9 Elm Ave, Tulsa, OK 74104"],
   "created_at": "2026-12-21T09:30:00+00:00",
+  "assigned_users": [],
   "request_id": "<request id>"
 }
 ```
+
+## Assigned users
+
+`assigned_users` is filled when the lead is created and assigned at the same time, without a Workflow: someone picks a user in **Assigned to** while creating the lead, an applicant invites a co-applicant whose new lead takes the same assignees, or the AI agent creates a lead and sets its assignee. Otherwise it is an empty list.
+
+**Lead assigned to user** (`lead_assigned_to_user`) is not sent for an assignee already included in `lead_created`. It is still sent when a Workflow assigns the lead, even right after it is created, and for every later assign, reassign or unassign.
+
+**Exception:** if you have a webhook for Lead assigned to user but none for Lead created, `lead_assigned_to_user` is still sent for that first assignment.
 
 ## Property addresses on later changes
 
