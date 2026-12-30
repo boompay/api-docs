@@ -13092,11 +13092,141 @@
         }
       }
     },
+    "/listing_sites/v1/listings": {
+      "get": {
+        "operationId": "ListingSitesController_bookableListings",
+        "summary": "Listing sites: list the homes renters can book",
+        "description": "For listing sites whose renters book tours on the site (for example Apartments.com). Returns every home in your site's Boom feed that a renter can book a tour of right now, at every Boom partner, with the tour type it offers. Not paginated. A change to a home's showing settings shows on the next request; a listing entering or leaving your feed can take about 30 seconds. A site that does not book tours gets 404. Rate limit: 600 requests per minute per key.",
+        "parameters": [],
+        "tags": [
+          "Listing sites"
+        ],
+        "security": [
+          {
+            "listingSiteKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bookable homes",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookableListings"
+                },
+                "examples": {
+                  "homes": {
+                    "value": {
+                      "listings": [
+                        {
+                          "listing_id": 48213,
+                          "tour_type": "in_person"
+                        },
+                        {
+                          "listing_id": 48377,
+                          "tour_type": "self_guided"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or revoked listing site key",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingSiteError"
+                },
+                "examples": {
+                  "unauthenticated": {
+                    "value": {
+                      "error": {
+                        "message": "Unauthorized",
+                        "status": 401,
+                        "code": "unauthenticated",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Your site does not book tours",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingSiteError"
+                },
+                "examples": {
+                  "not_found": {
+                    "value": {
+                      "error": {
+                        "message": "Not Found",
+                        "status": 404,
+                        "code": "not_found",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          }
+        }
+      }
+    },
     "/listing_sites/v1/listings/{listing_id}/showing_availability": {
       "get": {
         "operationId": "ListingSitesController_showingAvailability",
         "summary": "Listing sites: get a listing's open tour times",
-        "description": "For listing sites that receive a Boom listing feed (for example AffordableHousing.com). Authenticate with the listing site key Boom issued to your site: `Authorization: Bearer lsk_...`. The key only covers listings currently in your site's feed; any other listing ID returns 404 and the response never says whether it exists elsewhere. The key works on no other endpoint, and Partner API tokens don't work here. Identify the unit by the `id` of its `<Listing>` in the feed (the same ID sent back with each lead). Same parameters, response and errors as the Partner API endpoint, with `listing_id` instead of `unit_id`. Times can be up to about 30 seconds old, and a time can be taken by someone else before it is booked. This endpoint never books, holds or reserves a time. Rate limit: 600 requests per minute per key.",
+        "description": "For listing sites that receive a Boom listing feed (for example AffordableHousing.com). Authenticate with the listing site key Boom issued to your site: `Authorization: Bearer lsk_...`. The key only covers listings currently in your site's feed; any other listing ID returns 404 and the response never says whether it exists elsewhere. The key works only on the listing site endpoints, and Partner API tokens don't work here. Identify the unit by the `id` of its `<Listing>` in the feed (the same ID sent back with each lead). Same parameters, response and errors as the Partner API endpoint, with `listing_id` instead of `unit_id`. Times can be up to about 30 seconds old, and a time can be taken by someone else before it is booked. For a site whose renters book tours on it, a home that can't be booked returns 404 instead of a 422 reason. This endpoint never books, holds or reserves a time. Rate limit: 600 requests per minute per key.",
         "parameters": [
           {
             "name": "listing_id",
@@ -13126,6 +13256,19 @@
               "format": "date"
             },
             "description": "Last date (YYYY-MM-DD), inclusive. Defaults to start_date plus 13 days. At most 14 days in total."
+          },
+          {
+            "name": "tour_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "in_person",
+                "self_guided"
+              ]
+            },
+            "description": "Only for sites that book tours; ignored for other sites. A type the home does not offer returns 422 `tour_type_not_offered`."
           }
         ],
         "tags": [
@@ -13389,6 +13532,16 @@
                         "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
                       }
                     }
+                  },
+                  "tour_type_not_offered": {
+                    "value": {
+                      "error": {
+                        "message": "This tour type is not offered for this listing.",
+                        "status": 422,
+                        "code": "tour_type_not_offered",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
                   }
                 }
               }
@@ -13418,6 +13571,365 @@
               },
               "X-RateLimit-Reset": {
                 "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/listing_sites/v1/listings/{listing_id}/tours": {
+      "post": {
+        "operationId": "ListingSitesController_bookTour",
+        "summary": "Listing sites: book a tour",
+        "description": "Books one of the home's open times for a renter. Sending the same booking again (same home and start, same email or phone) returns the first booking with a 200 instead of making another, so a request that timed out is safe to repeat. Boom contacts the renter about pre-screening, reminders and changes. Later changes to the tour are not sent to your site. Limits: 60 bookings per minute per key, within the 600 requests per minute; one upcoming tour per renter per home; three pending tours per renter across homes.",
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Listing ID from your Boom feed."
+          }
+        ],
+        "tags": [
+          "Listing sites"
+        ],
+        "security": [
+          {
+            "listingSiteKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListingTourCreate"
+              },
+              "example": {
+                "first_name": "Dana",
+                "last_name": "Reed",
+                "email": "dana@example.com",
+                "phone": "2025550143",
+                "tour_type": "in_person",
+                "start": "2026-10-23T10:00:00-05:00",
+                "desired_move_in_date": "2026-12-01",
+                "message": "Is there parking?"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same booking was already made; the first one is returned",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingTour"
+                },
+                "examples": {
+                  "repeated": {
+                    "value": {
+                      "booking_id": "Xk2pQ9rT4mN8bV1c",
+                      "listing_id": 48213,
+                      "status": "confirmed",
+                      "tour_type": "in_person",
+                      "date": "2026-10-23",
+                      "start": "2026-10-23T10:00:00-05:00",
+                      "end": "2026-10-23T10:30:00-05:00",
+                      "time_zone": "America/Chicago"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Tour booked",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingTour"
+                },
+                "examples": {
+                  "confirmed": {
+                    "summary": "Booked",
+                    "value": {
+                      "booking_id": "Xk2pQ9rT4mN8bV1c",
+                      "listing_id": 48213,
+                      "status": "confirmed",
+                      "tour_type": "in_person",
+                      "date": "2026-10-23",
+                      "start": "2026-10-23T10:00:00-05:00",
+                      "end": "2026-10-23T10:30:00-05:00",
+                      "time_zone": "America/Chicago"
+                    }
+                  },
+                  "pending": {
+                    "summary": "Waiting for pre-screening or the team",
+                    "value": {
+                      "booking_id": "Xk2pQ9rT4mN8bV1c",
+                      "listing_id": 48213,
+                      "status": "pending",
+                      "tour_type": "in_person",
+                      "date": "2026-10-23",
+                      "start": "2026-10-23T10:00:00-05:00",
+                      "end": "2026-10-23T10:30:00-05:00",
+                      "time_zone": "America/Chicago"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid parameter",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingSiteError"
+                },
+                "examples": {
+                  "validation_error": {
+                    "value": {
+                      "error": {
+                        "message": "email is invalid",
+                        "status": 400,
+                        "code": "validation_error",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or revoked listing site key",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingSiteError"
+                },
+                "examples": {
+                  "unauthenticated": {
+                    "value": {
+                      "error": {
+                        "message": "Unauthorized",
+                        "status": 401,
+                        "code": "unauthenticated",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The home can't be booked, is not in your site's feed, or does not exist",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingSiteError"
+                },
+                "examples": {
+                  "not_found": {
+                    "value": {
+                      "error": {
+                        "message": "Not Found",
+                        "status": 404,
+                        "code": "not_found",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The booking conflicts with another one",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingSiteError"
+                },
+                "examples": {
+                  "time_not_available": {
+                    "value": {
+                      "error": {
+                        "message": "This time is no longer available.",
+                        "status": 409,
+                        "code": "time_not_available",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "tour_already_booked": {
+                    "value": {
+                      "error": {
+                        "message": "This renter already has an upcoming tour of this home.",
+                        "status": 409,
+                        "code": "tour_already_booked",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "too_many_pending_tours": {
+                    "value": {
+                      "error": {
+                        "message": "This renter has too many tours waiting.",
+                        "status": 409,
+                        "code": "too_many_pending_tours",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "booking_in_progress": {
+                    "value": {
+                      "error": {
+                        "message": "This renter has another booking in progress. Try again.",
+                        "status": 409,
+                        "code": "booking_in_progress",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The tour can't be booked",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingSiteError"
+                },
+                "examples": {
+                  "tour_type_not_offered": {
+                    "value": {
+                      "error": {
+                        "message": "This tour type is not offered for this listing.",
+                        "status": 422,
+                        "code": "tour_type_not_offered",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "renter_not_allowed": {
+                    "value": {
+                      "error": {
+                        "message": "This renter can't book this tour online.",
+                        "status": 422,
+                        "code": "renter_not_allowed",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "booking_failed": {
+                    "value": {
+                      "error": {
+                        "message": "The tour could not be booked.",
+                        "status": 422,
+                        "code": "booking_failed",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          },
+          "503": {
+            "description": "Boom turned booking off for your site",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingSiteError"
+                },
+                "examples": {
+                  "booking_disabled": {
+                    "value": {
+                      "error": {
+                        "message": "Booking is turned off.",
+                        "status": 503,
+                        "code": "booking_disabled",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
               }
             }
           }
@@ -23890,6 +24402,179 @@
                 }
               }
             }
+          }
+        }
+      },
+      "ListingSiteError": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "message",
+              "status",
+              "code"
+            ],
+            "properties": {
+              "message": {
+                "type": "string",
+                "description": "Human-readable reason. May change; branch on `code`."
+              },
+              "status": {
+                "type": "integer"
+              },
+              "code": {
+                "type": "string",
+                "description": "Machine-readable reason. New codes can be added."
+              },
+              "request_id": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "BookableListing": {
+        "type": "object",
+        "required": [
+          "listing_id",
+          "tour_type"
+        ],
+        "properties": {
+          "listing_id": {
+            "type": "integer",
+            "description": "Listing ID from your Boom feed."
+          },
+          "tour_type": {
+            "type": "string",
+            "enum": [
+              "in_person",
+              "self_guided"
+            ],
+            "description": "The tour type the home offers. `in_person`: an agent meets the renter. `self_guided`: the renter visits alone. Video tours are never offered."
+          }
+        }
+      },
+      "BookableListings": {
+        "type": "object",
+        "required": [
+          "listings"
+        ],
+        "properties": {
+          "listings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookableListing"
+            }
+          }
+        }
+      },
+      "ListingTourCreate": {
+        "type": "object",
+        "required": [
+          "first_name",
+          "last_name",
+          "email",
+          "phone",
+          "tour_type",
+          "start"
+        ],
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "last_name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 50,
+            "description": "The renter's US mobile number. A number that can't be texted does not fail the booking."
+          },
+          "tour_type": {
+            "type": "string",
+            "enum": [
+              "in_person",
+              "self_guided"
+            ],
+            "description": "The home's `tour_type` from the list."
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The `start` of an open time, exactly as returned, with its UTC offset. A value without an offset is rejected."
+          },
+          "desired_move_in_date": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD, not in the past."
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "ListingTour": {
+        "type": "object",
+        "required": [
+          "booking_id",
+          "listing_id",
+          "status",
+          "tour_type",
+          "date",
+          "start",
+          "end",
+          "time_zone"
+        ],
+        "properties": {
+          "booking_id": {
+            "type": "string",
+            "description": "Boom's ID for the booking."
+          },
+          "listing_id": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "pending"
+            ],
+            "description": "`confirmed`: the tour is booked. `pending`: the time is held, but the tour still waits for the renter's pre-screening or for the property's team to confirm."
+          },
+          "tour_type": {
+            "type": "string",
+            "enum": [
+              "in_person",
+              "self_guided"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Date in the property's time zone."
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "time_zone": {
+            "type": "string",
+            "description": "IANA time zone of the property."
           }
         }
       },
