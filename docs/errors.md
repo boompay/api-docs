@@ -32,6 +32,7 @@ Some codes add fields:
 - `unknown_amenities` adds `amenities`, the names that match no amenity.
 - `single_family_without_unit` adds `fields`, the refused fields (`description`, `amenities`).
 - `invalid_units` (v2 only) adds `fields`, each refused unit once as `units[<index>]`, and `errors`, one `{ field, error }` item per failed check (so a unit that fails two checks appears twice), with `amenities` on an `unknown_amenities` item.
+- `missing_landlord_details` adds `fields`, the landlord fields a `Rent` housing history address is missing: `landlord_name`, `landlord_email` or `landlord_phone`.
 
 ## Error codes
 
@@ -45,9 +46,18 @@ Some codes add fields:
 | 402 | `stripe_card_error` | A card payment failed. `stripe_code` and `stripe_decline_code` carry Stripe's reason. |
 | 403 | `forbidden` | The key is read-only and the request is a write, or the user role does not permit the action. |
 | 404 | `not_found` | No such record for this partner. Also returned for records outside a scoped key's owners or property groups. |
+| 404 | `housing_history_verification_not_found` | A housing history endpoint for an applicant who has no housing history. |
+| 404 | `address_not_found` | Update a landlord's contact or Re-send the landlord survey: no address of the applicant's housing history has this `id`. Take the ids from the housing_history report. |
 | 405 | `method_not_allowed` | The path exists but not for this HTTP method. |
 | 409 | `invalid_state_transition` | The record is not in a state that allows this action, for example approving an application that is already approved. Fetch the record and inspect its `status`. |
 | 409 | `lock_failed` | The record changed while your request was in flight. Fetch it again and retry. |
+| 409 | `application_on_hold` | The application is on hold, so the action isn't available. Resume the application first. |
+| 409 | `application_closed` | Update a landlord's contact or Re-send the landlord survey on an application that is canceled, rejected or merged. Nothing is changed. |
+| 409 | `no_survey_sent` | Re-send the landlord survey: Boom hasn't sent a survey for this address yet. Add the landlord's name and email first. |
+| 409 | `survey_completed` | Re-send the landlord survey: the landlord has already answered. |
+| 409 | `survey_canceled` | Re-send the landlord survey: the survey was canceled. |
+| 409 | `inactive_rental_verification` | Re-send the landlord survey: the application's screening template doesn't include rental verification. |
+| 409 | `max_auto_send_attempts_reached` | Re-send the landlord survey: the survey has already been sent the maximum number of times. Contact the landlord directly, or change their email to send a fresh survey. |
 | 412 | `precondition_failed` | The lead changed since the `ETag` you sent in `If-Match` was read. Nothing was saved. Fetch it again and retry with the new `ETag`. |
 | 422 | `validation_error` / *(none)* | The request was understood but cannot be processed, for example a customer that fails eligibility. |
 | 422 | `application_not_placed` | `POST /partner/v1/leads/{lead_id}/apply` for a lead whose application is a generic application that has no unit yet. Nothing was changed. Set the application's unit in Boom, then apply again. |
@@ -66,8 +76,14 @@ Some codes add fields:
 | 422 | `owner_name_required` | v2: an `owner` with `email` or `phone` but no `name`, on a property that has no owner name yet. Nothing is saved. |
 | 422 | `invalid_owner_email` | v2: `owner.email` is not a valid email address. Nothing is saved. |
 | 422 | `invalid_units` | v2 Create a property: units in `units` break a business rule (for example home and lot rent not adding up to the monthly rent). `fields` and `errors` name them; nothing is created. v1 skips such units instead. |
+| 422 | `not_adjustable` | Add a housing history address while the applicant hasn't submitted, or the application is on hold, canceled, merged or decided; or Update a landlord's contact of an address the partner added once the application can no longer be changed. Nothing is saved. |
+| 422 | `missing_landlord_details` | Add a housing history address: a `Rent` address without the landlord's name, email or phone. `fields` lists the missing ones; nothing is added. |
+| 422 | `no_landlord_details_provided` | Update a landlord's contact with none of `landlord_name`, `landlord_email` and `landlord_phone`. |
+| 422 | `not_a_rent_address` | Update a landlord's contact or Re-send the landlord survey for an address whose `housing_type` isn't `Rent`. |
 | 429 | `rate_limited` | Rate limit exceeded. Honour the `Retry-After` header. See [Rate limits](rate-limits.md). |
 | 500 | `api_error` | Unexpected server error. Quote `request_id` and `error_id` to support. |
+| 502 | `survey_email_not_sent` | Update a landlord's contact: the new details were saved, but the survey couldn't be sent to the new email. Check the email, then re-send the survey. |
+| 502 | `email_not_sent` | Re-send the landlord survey: Boom couldn't send the survey email. Check the landlord's email and try again in a few minutes. |
 | 503 | `request_timeout` | The request exceeded the server's processing time. Safe to retry GETs; for writes, fetch the record first to see whether the change was applied. |
 
 Codes are stable: a code is never renamed or removed within `/partner/v1/`. New codes may be added at any time, so treat an unknown code by its HTTP status.

@@ -5473,6 +5473,912 @@
         ]
       }
     },
+    "/partner/v1/applications/{id}/applicants/{applicant_id}/housing_history/addresses": {
+      "post": {
+        "operationId": "ApplicantsController_addHousingHistoryAddress",
+        "summary": "Add a housing history address",
+        "description": "Adds an address to the applicant's housing history, as **Add new address** on the housing history report in the portal does. The address is then listed under `additional_address` in the applicant's housing_history report (Get verification with report by id), with the `id` this call returns. Pass that `id` to Update a landlord's contact and Re-send the landlord survey.\n\nFor a `Rent` address, send the landlord's name, email and phone. Boom sends the landlord a rental verification survey when the application's screening template includes rental verification, and `survey_requested` is then `true`. The landlord fields are ignored for `Own my home` and `Other`.\n\nThe applicant must have submitted, and the application must not be on hold, canceled, merged or decided; otherwise nothing is added and the response is `422` `not_adjustable`. A read-only API key gets `403`.\n\nBoom records the action in the application's activity log with the same entries as the portal. The portal credits it to the API key's name; List activity logs returns it with `actor` type `partner`.",
+        "tags": [
+          "Applicants"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The application ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "applicant_id",
+            "required": true,
+            "in": "path",
+            "description": "The applicant ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddHousingHistoryAddressRequest"
+              },
+              "examples": {
+                "rent": {
+                  "value": {
+                    "housing_type": "Rent",
+                    "address": "9 Blue Slip, Brooklyn, NY 11222",
+                    "address_components": {
+                      "address1": "9 Blue Slip",
+                      "city": "Brooklyn",
+                      "state": "NY",
+                      "zip": "11222"
+                    },
+                    "move_in_date": "2023-06-01",
+                    "move_out_date": "2025-05-31",
+                    "landlord_name": "Blue Slip Management",
+                    "landlord_email": "leasing@blueslip.example.com",
+                    "landlord_phone": "7185550142"
+                  }
+                },
+                "own_my_home": {
+                  "value": {
+                    "housing_type": "Own my home",
+                    "address": "41 Grand St, Hoboken, NJ 07030",
+                    "move_in_date": "2025-06-01"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The address was added",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HousingHistoryAddressAddedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter is missing or invalid, for example a `housing_type` other than `Rent`, `Own my home` and `Other`, or a `move_in_date` that isn't a date",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidatorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Read-only API key used for a write (`forbidden`, \"This API key has read-only access\")",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such application or applicant for this partner (`not_found`), or the applicant has no housing history (`housing_history_verification_not_found`)",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponse"
+                },
+                "examples": {
+                  "not_found": {
+                    "value": {
+                      "error": {
+                        "message": "Applicant not found",
+                        "status": 404,
+                        "code": "not_found",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "housing_history_verification_not_found": {
+                    "value": {
+                      "error": {
+                        "message": "This applicant doesn't have a housing history step, so this action isn't available.",
+                        "status": 404,
+                        "code": "housing_history_verification_not_found",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Nothing was added. `not_adjustable`: the applicant hasn't submitted, or the application is on hold, canceled, merged or decided. `missing_landlord_details`: a `Rent` address without the landlord's name, email or phone; `fields` lists the missing ones.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldErrorResponse"
+                },
+                "examples": {
+                  "not_adjustable": {
+                    "value": {
+                      "error": {
+                        "message": "Housing addresses can only be changed after the applicant submits and before a decision is made.",
+                        "status": 422,
+                        "code": "not_adjustable",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "missing_landlord_details": {
+                    "value": {
+                      "error": {
+                        "message": "The landlord's name, email and phone are required for a rental address.",
+                        "status": 422,
+                        "code": "missing_landlord_details",
+                        "fields": [
+                          "landlord_email",
+                          "landlord_phone"
+                        ],
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/partner/v1/applications/{id}/applicants/{applicant_id}/housing_history/addresses/{address_id}/landlord": {
+      "patch": {
+        "operationId": "ApplicantsController_updateHousingHistoryLandlord",
+        "summary": "Update a landlord's contact",
+        "description": "Changes the landlord's name, email or phone of a `Rent` address in the applicant's housing history, as editing the landlord's contact in the portal does. It works on the applicant's own addresses (`address` in the housing_history report) and on the addresses the partner added (`additional_address`). Send at least one of the three fields; a field left out keeps its value.\n\nIf the email changes and Boom has already sent this address's landlord a survey, Boom sends the survey to the new email, as the portal does. If the new details are saved but that survey can't be sent, the response is `502` `survey_email_not_sent`: the details stay saved, so check the email and use Re-send the landlord survey.\n\nNot available while the application is on hold, or once it is canceled, rejected or merged (`409`). A read-only API key gets `403`.\n\nBoom records the action in the application's activity log with the same entries as the portal. The portal credits it to the API key's name; List activity logs returns it with `actor` type `partner`.",
+        "tags": [
+          "Applicants"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The application ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "applicant_id",
+            "required": true,
+            "in": "path",
+            "description": "The applicant ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "address_id",
+            "required": true,
+            "in": "path",
+            "description": "The address's `id`: from `address` (the applicant's own addresses) or `additional_address` (the addresses the partner added) in the applicant's housing_history report, or the `id` that Add a housing history address returned.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "6f1c5c2e-8f0b-4b8e-9a51-3d2f1e7c4a90"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateHousingHistoryLandlordRequest"
+              },
+              "examples": {
+                "new_email": {
+                  "value": {
+                    "landlord_email": "maria@blueslip.example.com"
+                  }
+                },
+                "new_landlord": {
+                  "value": {
+                    "landlord_name": "Maria Lopez",
+                    "landlord_email": "maria@blueslip.example.com",
+                    "landlord_phone": "7185550199"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The landlord's contact was saved",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HousingHistoryLandlordUpdatedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter has the wrong type",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidatorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Read-only API key used for a write (`forbidden`, \"This API key has read-only access\")",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such application or applicant for this partner (`not_found`), the applicant has no housing history (`housing_history_verification_not_found`), or no address of it has this `id` (`address_not_found`)",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponse"
+                },
+                "examples": {
+                  "not_found": {
+                    "value": {
+                      "error": {
+                        "message": "Applicant not found",
+                        "status": 404,
+                        "code": "not_found",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "housing_history_verification_not_found": {
+                    "value": {
+                      "error": {
+                        "message": "This applicant doesn't have a housing history step, so this action isn't available.",
+                        "status": 404,
+                        "code": "housing_history_verification_not_found",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "address_not_found": {
+                    "value": {
+                      "error": {
+                        "message": "We couldn't find that address on the applicant's housing history.",
+                        "status": 404,
+                        "code": "address_not_found",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nothing was saved. `application_closed`: the application is canceled, rejected or merged. `application_on_hold`: the application is on hold; resume it first.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictResponse"
+                },
+                "examples": {
+                  "application_closed": {
+                    "value": {
+                      "error": {
+                        "message": "This application is closed, so this action isn't available.",
+                        "status": 409,
+                        "code": "application_closed",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "application_on_hold": {
+                    "value": {
+                      "error": {
+                        "message": "This application is on hold, so this action isn't available.",
+                        "status": 409,
+                        "code": "application_on_hold",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Nothing was saved. `no_landlord_details_provided`: none of `landlord_name`, `landlord_email` and `landlord_phone` was sent with a value. `not_a_rent_address`: the address isn't a `Rent` address. `not_adjustable`: the address is one the partner added, and the application can no longer be changed (the applicant hasn't submitted, or the application has been decided).",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "no_landlord_details_provided": {
+                    "value": {
+                      "error": {
+                        "message": "There are no landlord details to save.",
+                        "status": 422,
+                        "code": "no_landlord_details_provided",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "not_a_rent_address": {
+                    "value": {
+                      "error": {
+                        "message": "Landlord details can only be saved on a rental address.",
+                        "status": 422,
+                        "code": "not_a_rent_address",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "not_adjustable": {
+                    "value": {
+                      "error": {
+                        "message": "Housing addresses can only be changed after the applicant submits and before a decision is made.",
+                        "status": 422,
+                        "code": "not_adjustable",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`survey_email_not_sent`: the new details were saved, but the survey couldn't be sent to the new email. Check the email, then use Re-send the landlord survey.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "survey_email_not_sent": {
+                    "value": {
+                      "error": {
+                        "message": "The survey couldn't be sent to the new landlord.",
+                        "status": 502,
+                        "code": "survey_email_not_sent",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/partner/v1/applications/{id}/applicants/{applicant_id}/housing_history/addresses/{address_id}/survey/resend": {
+      "post": {
+        "operationId": "ApplicantsController_resendHousingHistorySurvey",
+        "summary": "Re-send the landlord survey",
+        "description": "Sends the landlord's rental verification survey for a `Rent` address of the applicant's housing history again, as **Resend** in the portal does: the survey and its reminders start over. It works on the applicant's own addresses (`address` in the housing_history report) and on the addresses the partner added (`additional_address`). The Partner API adds no limit of its own on re-sends; the portal's rules apply, and the `409` codes below name the ones that refuse it.\n\nFor one of the applicant's own `Rent` addresses that Boom hasn't sent a survey for yet (for example, its landlord email was added later), this sends the first survey where the portal's Resend would; otherwise the response is `409` `no_survey_sent`. A read-only API key gets `403`.\n\nBoom records the action in the application's activity log with the same entries as the portal. The portal credits it to the API key's name; List activity logs returns it with `actor` type `partner`.",
+        "tags": [
+          "Applicants"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The application ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "applicant_id",
+            "required": true,
+            "in": "path",
+            "description": "The applicant ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "address_id",
+            "required": true,
+            "in": "path",
+            "description": "The address's `id`: from `address` (the applicant's own addresses) or `additional_address` (the addresses the partner added) in the applicant's housing_history report, or the `id` that Add a housing history address returned.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "6f1c5c2e-8f0b-4b8e-9a51-3d2f1e7c4a90"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The survey was sent again",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HousingHistorySurveyResentResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Read-only API key used for a write (`forbidden`, \"This API key has read-only access\")",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such application or applicant for this partner (`not_found`), the applicant has no housing history (`housing_history_verification_not_found`), or no address of it has this `id` (`address_not_found`)",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponse"
+                },
+                "examples": {
+                  "not_found": {
+                    "value": {
+                      "error": {
+                        "message": "Applicant not found",
+                        "status": 404,
+                        "code": "not_found",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "housing_history_verification_not_found": {
+                    "value": {
+                      "error": {
+                        "message": "This applicant doesn't have a housing history step, so this action isn't available.",
+                        "status": 404,
+                        "code": "housing_history_verification_not_found",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "address_not_found": {
+                    "value": {
+                      "error": {
+                        "message": "We couldn't find that address on the applicant's housing history.",
+                        "status": 404,
+                        "code": "address_not_found",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nothing was sent. `application_closed`: the application is canceled, rejected or merged. `application_on_hold`: the application is on hold; resume it first. `no_survey_sent`: Boom hasn't sent a survey for this address yet; add the landlord's name and email first. `survey_completed`: the landlord has already answered. `survey_canceled`: the survey was canceled. `inactive_rental_verification`: the application's screening template doesn't include rental verification. `max_auto_send_attempts_reached`: the survey has already been sent the maximum number of times; contact the landlord directly, or change their email to send a fresh survey.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictResponse"
+                },
+                "examples": {
+                  "application_closed": {
+                    "value": {
+                      "error": {
+                        "message": "This application is closed, so this action isn't available.",
+                        "status": 409,
+                        "code": "application_closed",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "application_on_hold": {
+                    "value": {
+                      "error": {
+                        "message": "This application is on hold, so this action isn't available.",
+                        "status": 409,
+                        "code": "application_on_hold",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "no_survey_sent": {
+                    "value": {
+                      "error": {
+                        "message": "Add the landlord's name and email first",
+                        "status": 409,
+                        "code": "no_survey_sent",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "survey_completed": {
+                    "value": {
+                      "error": {
+                        "message": "The landlord has already responded to this survey",
+                        "status": 409,
+                        "code": "survey_completed",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "survey_canceled": {
+                    "value": {
+                      "error": {
+                        "message": "This verification was canceled",
+                        "status": 409,
+                        "code": "survey_canceled",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "inactive_rental_verification": {
+                    "value": {
+                      "error": {
+                        "message": "This application's screening template doesn't include rental verification",
+                        "status": 409,
+                        "code": "inactive_rental_verification",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "max_auto_send_attempts_reached": {
+                    "value": {
+                      "error": {
+                        "message": "This survey has already been sent the maximum number of times.",
+                        "status": 409,
+                        "code": "max_auto_send_attempts_reached",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`not_a_rent_address`: the address isn't a `Rent` address, so it has no landlord survey.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "not_a_rent_address": {
+                    "value": {
+                      "error": {
+                        "message": "Landlord details can only be saved on a rental address.",
+                        "status": 422,
+                        "code": "not_a_rent_address",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`email_not_sent`: Boom couldn't send the survey email. Check the landlord's email and try again in a few minutes.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "email_not_sent": {
+                    "value": {
+                      "error": {
+                        "message": "We couldn't send the survey email.",
+                        "status": 502,
+                        "code": "email_not_sent",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/partner/v1/applicants/{id}/additional_documents": {
       "get": {
         "operationId": "ApplicantsController_getAdditionalDocuments",
@@ -5634,7 +6540,8 @@
                       "properties": {
                         "document_type": {
                           "type": "string",
-                          "example": "pay_stub"
+                          "description": "The document's category. The portal files uploads under `identity`, `income`, `pet_or_animal`, `housing` and `other`; send one of them so the document is listed under that category. Boom doesn't check the value and saves any other string as sent.",
+                          "example": "income"
                         },
                         "file": {
                           "type": "string",
@@ -17274,6 +18181,18 @@
           "reason_for_leaving": {
             "type": "string",
             "example": "Any"
+          },
+          "landlord_phone": {
+            "type": "string",
+            "example": "7185550142"
+          },
+          "move_out_date": {
+            "type": "string",
+            "description": "Absent for a current residence.",
+            "example": "2023-01-01"
+          },
+          "address_components": {
+            "$ref": "#/components/schemas/HousingHistoryAddressComponents"
           }
         },
         "required": [
@@ -17295,13 +18214,27 @@
           },
           "housing_type": {
             "type": "string",
-            "example": "Apartment"
+            "description": "`Rent`, `Own my home` or `Other`.",
+            "example": "Rent"
+          },
+          "id": {
+            "type": "string",
+            "description": "Stable id of the address. Pass it to Update a landlord's contact and Re-send the landlord survey. It stays the same on every report and after landlord edits, and changes only if the applicant replaces the address.",
+            "example": "0b6f8d2e-4c1a-5e3b-9f7d-2a8c6e4b1d90"
+          },
+          "own_home": {
+            "$ref": "#/components/schemas/HousingHistoryResidence"
+          },
+          "other": {
+            "$ref": "#/components/schemas/HousingHistoryResidence"
           }
         },
         "required": [
           "rent",
-          "housing_type"
-        ]
+          "housing_type",
+          "id"
+        ],
+        "description": "An address the applicant reported. The residence is under `rent`, `own_home` or `other`, according to `housing_type`."
       },
       "HouseHistoryReport": {
         "type": "object",
@@ -17310,19 +18243,56 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/HouseHistoryAddress"
-            }
+            },
+            "description": "The addresses the applicant reported, each with its `id`."
           },
           "total_number_of_residences": {
             "type": "number",
-            "example": 2
+            "example": 2,
+            "description": "Number of addresses: the applicant's (`address`) and those the partner added (`additional_address`)."
           },
           "total_months_of_residence": {
             "type": "number",
-            "example": 24
+            "example": 24,
+            "description": "Calendar months the applicant's addresses and those the partner added cover, from move-in to move-out (a current residence counts up to the month the applicant completed the housing history). A month two addresses cover counts once."
           },
           "average_monthly_payment_amount": {
             "type": "number",
-            "example": 1000
+            "example": 1000,
+            "description": "Average monthly rent or mortgage payment over those months, in US dollars. `0` when no month is covered."
+          },
+          "completed_surveys_count": {
+            "type": "number",
+            "description": "Landlord surveys answered, for the applicant's addresses and those the partner added.",
+            "example": 1
+          },
+          "total_surveys_count": {
+            "type": "number",
+            "description": "Landlord surveys for the applicant's addresses and those the partner added.",
+            "example": 2
+          },
+          "self_reported_summary": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HousingHistorySummary"
+              }
+            ],
+            "description": "The same totals over the applicant's own addresses (`address`) only."
+          },
+          "additional_address": {
+            "type": "array",
+            "description": "The addresses the partner added, in the portal (Add new address) or with Add a housing history address. Empty when there are none.",
+            "items": {
+              "$ref": "#/components/schemas/HousingHistoryAdditionalAddress"
+            }
+          },
+          "additional_summary": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HousingHistorySummary"
+              }
+            ],
+            "description": "The same totals over the addresses the partner added (`additional_address`) only."
           }
         },
         "required": [
@@ -17330,6 +18300,415 @@
           "total_number_of_residences",
           "total_months_of_residence",
           "average_monthly_payment_amount"
+        ]
+      },
+      "HousingHistoryAddressComponentsInput": {
+        "type": "object",
+        "description": "The address in parts.",
+        "properties": {
+          "address1": {
+            "type": "string",
+            "example": "9 Blue Slip"
+          },
+          "address2": {
+            "type": "string",
+            "example": "Apt 4"
+          },
+          "city": {
+            "type": "string",
+            "example": "Brooklyn"
+          },
+          "state": {
+            "type": "string",
+            "example": "NY"
+          },
+          "zip": {
+            "type": "string",
+            "example": "11222"
+          }
+        }
+      },
+      "HousingHistoryAddressComponents": {
+        "type": "object",
+        "description": "The address in parts, when Boom has them.",
+        "properties": {
+          "address1": {
+            "type": "string",
+            "example": "9 Blue Slip"
+          },
+          "address2": {
+            "type": "string",
+            "example": "Apt 4"
+          },
+          "city": {
+            "type": "string",
+            "example": "Brooklyn"
+          },
+          "state": {
+            "type": "string",
+            "example": "NY"
+          },
+          "zip": {
+            "type": "string",
+            "example": "11222"
+          },
+          "county": {
+            "type": "string",
+            "example": "Kings"
+          },
+          "country": {
+            "type": "string",
+            "example": "US"
+          }
+        }
+      },
+      "AddHousingHistoryAddressRequest": {
+        "type": "object",
+        "required": [
+          "housing_type",
+          "address",
+          "move_in_date"
+        ],
+        "properties": {
+          "housing_type": {
+            "type": "string",
+            "enum": [
+              "Rent",
+              "Own my home",
+              "Other"
+            ],
+            "description": "How the applicant lived there: the same values as `housing_type` in the housing_history report.",
+            "example": "Rent"
+          },
+          "address": {
+            "type": "string",
+            "description": "The address on one line.",
+            "example": "9 Blue Slip, Brooklyn, NY 11222"
+          },
+          "address_components": {
+            "$ref": "#/components/schemas/HousingHistoryAddressComponentsInput"
+          },
+          "move_in_date": {
+            "type": "string",
+            "format": "date",
+            "example": "2023-06-01"
+          },
+          "move_out_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Leave out for the applicant's current residence.",
+            "example": "2025-05-31"
+          },
+          "landlord_name": {
+            "type": "string",
+            "description": "Required when `housing_type` is `Rent`; ignored otherwise.",
+            "example": "Blue Slip Management"
+          },
+          "landlord_email": {
+            "type": "string",
+            "description": "Required when `housing_type` is `Rent`; ignored otherwise. The rental verification survey goes to this address.",
+            "example": "leasing@blueslip.example.com"
+          },
+          "landlord_phone": {
+            "type": "string",
+            "description": "Required when `housing_type` is `Rent`; ignored otherwise.",
+            "example": "7185550142"
+          }
+        }
+      },
+      "UpdateHousingHistoryLandlordRequest": {
+        "type": "object",
+        "description": "Send at least one field. A field left out keeps its value.",
+        "properties": {
+          "landlord_name": {
+            "type": "string",
+            "example": "Maria Lopez"
+          },
+          "landlord_email": {
+            "type": "string",
+            "description": "When it changes and Boom has already sent this address's landlord a survey, the survey is sent to this email.",
+            "example": "maria@blueslip.example.com"
+          },
+          "landlord_phone": {
+            "type": "string",
+            "example": "7185550199"
+          }
+        }
+      },
+      "HousingHistoryAddressAddedResponse": {
+        "type": "object",
+        "properties": {
+          "housing_address": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The new address's `id`: its `id` (and `uid`) under `additional_address` in the housing_history report. Pass it to Update a landlord's contact and Re-send the landlord survey.",
+                "example": "6f1c5c2e-8f0b-4b8e-9a51-3d2f1e7c4a90"
+              },
+              "housing_type": {
+                "type": "string",
+                "enum": [
+                  "Rent",
+                  "Own my home",
+                  "Other"
+                ],
+                "example": "Rent"
+              },
+              "survey_requested": {
+                "type": "boolean",
+                "description": "`true` when Boom is sending the landlord a rental verification survey: a `Rent` address on an application whose screening template includes rental verification.",
+                "example": true
+              }
+            },
+            "required": [
+              "id",
+              "housing_type",
+              "survey_requested"
+            ]
+          }
+        },
+        "required": [
+          "housing_address"
+        ]
+      },
+      "HousingHistoryLandlordUpdatedResponse": {
+        "type": "object",
+        "properties": {
+          "housing_address": {
+            "type": "object",
+            "description": "The address with the landlord's contact as now saved.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The address's `id`, the same as in the housing_history report.",
+                "example": "6f1c5c2e-8f0b-4b8e-9a51-3d2f1e7c4a90"
+              },
+              "housing_type": {
+                "type": "string",
+                "enum": [
+                  "Rent",
+                  "Own my home",
+                  "Other"
+                ],
+                "example": "Rent"
+              },
+              "landlord_name": {
+                "type": "string",
+                "nullable": true,
+                "example": "Maria Lopez"
+              },
+              "landlord_email": {
+                "type": "string",
+                "nullable": true,
+                "example": "maria@blueslip.example.com"
+              },
+              "landlord_phone": {
+                "type": "string",
+                "nullable": true,
+                "example": "7185550199"
+              }
+            },
+            "required": [
+              "id",
+              "housing_type",
+              "landlord_name",
+              "landlord_email",
+              "landlord_phone"
+            ]
+          }
+        },
+        "required": [
+          "housing_address"
+        ]
+      },
+      "HousingHistorySurveyResentResponse": {
+        "type": "object",
+        "properties": {
+          "housing_address": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The address's `id`, the same as in the housing_history report.",
+                "example": "6f1c5c2e-8f0b-4b8e-9a51-3d2f1e7c4a90"
+              },
+              "housing_type": {
+                "type": "string",
+                "enum": [
+                  "Rent",
+                  "Own my home",
+                  "Other"
+                ],
+                "example": "Rent"
+              }
+            },
+            "required": [
+              "id",
+              "housing_type"
+            ]
+          }
+        },
+        "required": [
+          "housing_address"
+        ]
+      },
+      "HousingHistoryResidence": {
+        "type": "object",
+        "description": "One residence of the housing history. Which fields are present depends on the housing type and on who entered the address: an address added through the Partner API has the fields Add a housing history address takes, and one added in the portal may also have the payment, `current_residence` and `reason_for_leaving`.",
+        "properties": {
+          "address": {
+            "type": "string",
+            "example": "9 Blue Slip, Brooklyn, NY 11222"
+          },
+          "address_components": {
+            "$ref": "#/components/schemas/HousingHistoryAddressComponents"
+          },
+          "move_in_date": {
+            "type": "string",
+            "example": "2023-06-01"
+          },
+          "move_out_date": {
+            "type": "string",
+            "description": "Absent for a current residence.",
+            "example": "2025-05-31"
+          },
+          "current_residence": {
+            "type": "boolean",
+            "example": false
+          },
+          "landlord_name": {
+            "type": "string",
+            "description": "`rent` only.",
+            "example": "Blue Slip Management"
+          },
+          "landlord_email": {
+            "type": "string",
+            "description": "`rent` only.",
+            "example": "leasing@blueslip.example.com"
+          },
+          "landlord_phone": {
+            "type": "string",
+            "description": "`rent` only.",
+            "example": "7185550142"
+          },
+          "monthly_payment": {
+            "type": "number",
+            "description": "`rent` only: monthly rent in US dollars.",
+            "example": 2400
+          },
+          "monthly_mortgage_payment": {
+            "type": "number",
+            "description": "`own_home` only: monthly mortgage payment in US dollars.",
+            "example": 1800
+          },
+          "housing_status": {
+            "type": "string",
+            "description": "`other` only: how the applicant lived there.",
+            "example": "With family or friends"
+          },
+          "reason_for_leaving": {
+            "type": "string",
+            "example": "Moved for work"
+          }
+        }
+      },
+      "HousingHistoryAdditionalAddress": {
+        "type": "object",
+        "description": "An address the partner added to the applicant's housing history, in the portal or through the Partner API. The residence is under `rent`, `own_home` or `other`, according to `housing_type`.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable id of the address. Pass it to Update a landlord's contact and Re-send the landlord survey.",
+            "example": "6f1c5c2e-8f0b-4b8e-9a51-3d2f1e7c4a90"
+          },
+          "uid": {
+            "type": "string",
+            "description": "The same value as `id`.",
+            "example": "6f1c5c2e-8f0b-4b8e-9a51-3d2f1e7c4a90"
+          },
+          "housing_type": {
+            "type": "string",
+            "enum": [
+              "Rent",
+              "Own my home",
+              "Other"
+            ],
+            "example": "Rent"
+          },
+          "rent": {
+            "$ref": "#/components/schemas/HousingHistoryResidence"
+          },
+          "own_home": {
+            "$ref": "#/components/schemas/HousingHistoryResidence"
+          },
+          "other": {
+            "$ref": "#/components/schemas/HousingHistoryResidence"
+          },
+          "origin": {
+            "type": "object",
+            "description": "Who added the address, and when.",
+            "properties": {
+              "added_by_type": {
+                "type": "string",
+                "description": "The kind of account that added the address: `Boom::Partner::User` for an address added in the portal, `ApiKey` for one added through the Partner API.",
+                "example": "Boom::Partner::User"
+              },
+              "added_at": {
+                "type": "string",
+                "format": "date-time",
+                "example": "2026-12-18T15:04:05Z"
+              },
+              "suggested_source": {
+                "type": "string",
+                "description": "Present when the address was picked from the addresses Boom suggests in the portal: where Boom found it, `credit_report` or `identity_verification`.",
+                "example": "credit_report"
+              }
+            }
+          }
+        },
+        "required": [
+          "id",
+          "uid",
+          "housing_type"
+        ]
+      },
+      "HousingHistorySummary": {
+        "type": "object",
+        "description": "Totals over a set of addresses of the housing history.",
+        "properties": {
+          "total_number_of_residences": {
+            "type": "number",
+            "description": "Number of addresses.",
+            "example": 2
+          },
+          "total_months_of_residence": {
+            "type": "number",
+            "description": "Calendar months the addresses cover, from move-in to move-out (a current residence counts up to the month the applicant completed the housing history). A month two addresses cover counts once.",
+            "example": 24
+          },
+          "average_monthly_payment_amount": {
+            "type": "number",
+            "description": "Average monthly rent or mortgage payment over those months, in US dollars. `0` when no month is covered.",
+            "example": 1000
+          },
+          "completed_surveys_count": {
+            "type": "number",
+            "description": "Landlord surveys for these addresses that the landlord answered.",
+            "example": 1
+          },
+          "total_surveys_count": {
+            "type": "number",
+            "description": "Landlord surveys for these addresses.",
+            "example": 2
+          }
+        },
+        "required": [
+          "total_number_of_residences",
+          "total_months_of_residence",
+          "average_monthly_payment_amount",
+          "completed_surveys_count",
+          "total_surveys_count"
         ]
       },
       "IdentityVerificationIdNumber": {
@@ -19859,7 +21238,8 @@
           },
           "document_type": {
             "type": "string",
-            "example": "document_type"
+            "description": "The document's category: `identity`, `income`, `pet_or_animal`, `housing` or `other` for an upload from the portal or the applicant, or the value sent to Upload additional documents. Documents Boom files itself have their own values, for example `housing_history_additional_question_document` and `income_history_additional_question_document` (uploads answering a screening template's additional questions) and `note_attachment_sync` (a note's attachment).",
+            "example": "income"
           },
           "asset_url": {
             "type": "string",
@@ -20888,7 +22268,7 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Sent with code `pms_controlled_fields`: every field that was refused because the PMS controls it, named like the `pms_overrides` keys. A pet change is listed as `cats_allowed`, `dogs_allowed` or `dog_size`, and an owner change as `property_owner_name`, `property_owner_email` or `property_owner_phone`.",
+                "description": "Sent with code `pms_controlled_fields`: every field that was refused because the PMS controls it, named like the `pms_overrides` keys. A pet change is listed as `cats_allowed`, `dogs_allowed` or `dog_size`, and an owner change as `property_owner_name`, `property_owner_email` or `property_owner_phone`. Sent with code `missing_landlord_details`: the landlord fields a `Rent` address is missing, from `landlord_name`, `landlord_email` and `landlord_phone`.",
                 "example": [
                   "monthly_rent_amount"
                 ]
