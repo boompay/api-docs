@@ -12996,6 +12996,16 @@
                         "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
                       }
                     }
+                  },
+                  "showings_paused": {
+                    "value": {
+                      "error": {
+                        "message": "Showings for this unit are paused.",
+                        "status": 422,
+                        "code": "showings_paused",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
                   }
                 }
               }
@@ -13035,7 +13045,7 @@
       "get": {
         "operationId": "ListingSitesController_bookableListings",
         "summary": "Listing sites: list the homes renters can book",
-        "description": "For listing sites whose renters book tours on the site (for example Apartments.com). Returns every home in your site's Boom feed that a renter can book a tour of right now, at every Boom partner, with the tour type it offers. Not paginated. A change to a home's showing settings shows on the next request; a listing entering or leaving your feed can take about 30 seconds. A site that does not book tours gets 404. Rate limit: 600 requests per minute per key.",
+        "description": "For listing sites whose renters book tours on the site (for example Apartments.com). Returns every home in your site's Boom feed that a renter can book a tour of right now, at every Boom partner, with the tour type it offers. For Apartments.com that is the single family feed only; a home in the multifamily feed is not listed. Not paginated. A change to a home's showing settings shows on the next request; a listing entering or leaving your feed can take about 30 seconds. A site that does not book tours gets 404. Rate limit: 600 requests per minute per key.",
         "parameters": [],
         "tags": [
           "Listing sites"
@@ -13087,7 +13097,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListingSiteError"
+                  "$ref": "#/components/schemas/ShowingAvailabilityError"
                 },
                 "examples": {
                   "unauthenticated": {
@@ -13114,7 +13124,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListingSiteError"
+                  "$ref": "#/components/schemas/ShowingAvailabilityError"
                 },
                 "examples": {
                   "not_found": {
@@ -13165,7 +13175,7 @@
       "get": {
         "operationId": "ListingSitesController_showingAvailability",
         "summary": "Listing sites: get a listing's open tour times",
-        "description": "For listing sites that receive a Boom listing feed (for example AffordableHousing.com). Authenticate with the listing site key Boom issued to your site: `Authorization: Bearer lsk_...`. The key only covers listings currently in your site's feed; any other listing ID returns 404 and the response never says whether it exists elsewhere. The key works only on the listing site endpoints, and Partner API tokens don't work here. Identify the unit by the `id` of its `<Listing>` in the feed (the same ID sent back with each lead). Same parameters, response and errors as the Partner API endpoint, with `listing_id` instead of `unit_id`. Times can be up to about 30 seconds old, and a time can be taken by someone else before it is booked. For a site whose renters book tours on it, a home that can't be booked returns 404 instead of a 422 reason. This endpoint never books, holds or reserves a time. Rate limit: 600 requests per minute per key.",
+        "description": "For listing sites that receive a Boom listing feed (for example AffordableHousing.com). Authenticate with the listing site key Boom issued to your site: `Authorization: Bearer lsk_...`. The key only covers listings currently in your site's feed; any other listing ID returns 404 and the response never says whether it exists elsewhere. The key works only on the listing site endpoints, and Partner API tokens don't work here. Identify the unit by the `id` of its `<Listing>` in the feed (in the Apartments.com feed, its `<ListingID>` element) (the same ID sent back with each lead). Same parameters, response and errors as the Partner API endpoint, with `listing_id` instead of `unit_id`. Times can be up to about 30 seconds old, and a time can be taken by someone else before it is booked. For a site whose renters book tours on it, a home that can't be booked returns 404 instead of a 422 reason. This endpoint never books, holds or reserves a time. Rate limit: 600 requests per minute per key.",
         "parameters": [
           {
             "name": "listing_id",
@@ -13349,7 +13359,7 @@
             }
           },
           "400": {
-            "description": "Invalid date or date range",
+            "description": "Invalid date, date range or `tour_type`",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/X-Request-Id"
@@ -13413,7 +13423,7 @@
             }
           },
           "404": {
-            "description": "Listing not in your site's feed, or does not exist",
+            "description": "Listing not in your site's feed, or does not exist. For a site that books tours, also a home that can't be booked",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/X-Request-Id"
@@ -13472,6 +13482,16 @@
                       }
                     }
                   },
+                  "showings_paused": {
+                    "value": {
+                      "error": {
+                        "message": "Showings for this unit are paused.",
+                        "status": 422,
+                        "code": "showings_paused",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
                   "tour_type_not_offered": {
                     "value": {
                       "error": {
@@ -13520,7 +13540,7 @@
       "post": {
         "operationId": "ListingSitesController_bookTour",
         "summary": "Listing sites: book a tour",
-        "description": "Books one of the home's open times for a renter. Sending the same booking again (same home and start, same email or phone) returns the first booking with a 200 instead of making another, so a request that timed out is safe to repeat. Boom contacts the renter about pre-screening, reminders and changes. Later changes to the tour are not sent to your site. Limits: 60 bookings per minute per key, within the 600 requests per minute; one upcoming tour per renter per home; three pending tours per renter across homes.",
+        "description": "Books one of the home's open times for a renter. Sending the same booking again (same home and start, same email or phone) returns the first booking with a 200 instead of making another while that tour is upcoming and not canceled, so a request that timed out is safe to repeat. After a cancellation, the same request books the time again if it is still open. Boom contacts the renter about pre-screening, reminders and changes. Later changes to the tour are not sent to your site. Limits: 60 booking requests per minute per key, within the 600 requests per minute; one upcoming tour per renter per home; three pending tours per renter across homes.",
         "parameters": [
           {
             "name": "listing_id",
@@ -13643,7 +13663,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListingSiteError"
+                  "$ref": "#/components/schemas/ShowingAvailabilityError"
                 },
                 "examples": {
                   "validation_error": {
@@ -13670,7 +13690,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListingSiteError"
+                  "$ref": "#/components/schemas/ShowingAvailabilityError"
                 },
                 "examples": {
                   "unauthenticated": {
@@ -13697,7 +13717,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListingSiteError"
+                  "$ref": "#/components/schemas/ShowingAvailabilityError"
                 },
                 "examples": {
                   "not_found": {
@@ -13724,7 +13744,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListingSiteError"
+                  "$ref": "#/components/schemas/ShowingAvailabilityError"
                 },
                 "examples": {
                   "time_not_available": {
@@ -13781,7 +13801,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListingSiteError"
+                  "$ref": "#/components/schemas/ShowingAvailabilityError"
                 },
                 "examples": {
                   "tour_type_not_offered": {
@@ -13846,7 +13866,7 @@
             }
           },
           "503": {
-            "description": "Boom turned booking off for your site",
+            "description": "Boom turned booking off for your site, or the request timed out. After `request_timeout` the tour may have been booked: send the same request again",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/X-Request-Id"
@@ -13855,7 +13875,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListingSiteError"
+                  "$ref": "#/components/schemas/ShowingAvailabilityError"
                 },
                 "examples": {
                   "booking_disabled": {
@@ -13864,6 +13884,16 @@
                         "message": "Booking is turned off.",
                         "status": 503,
                         "code": "booking_disabled",
+                        "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
+                      }
+                    }
+                  },
+                  "request_timeout": {
+                    "value": {
+                      "error": {
+                        "message": "The request took too long to complete and was cancelled. Please try again.",
+                        "status": 503,
+                        "code": "request_timeout",
                         "request_id": "4f0d8c1e-2b1a-4a5e-9c3d-7e6f5a4b3c2d"
                       }
                     }
@@ -24277,38 +24307,6 @@
                   "nullable": true,
                   "description": "The bucket of the status the event set, before holds and pauses; null when it set none."
                 }
-              }
-            }
-          }
-        }
-      },
-      "ListingSiteError": {
-        "type": "object",
-        "required": [
-          "error"
-        ],
-        "properties": {
-          "error": {
-            "type": "object",
-            "required": [
-              "message",
-              "status",
-              "code"
-            ],
-            "properties": {
-              "message": {
-                "type": "string",
-                "description": "Human-readable reason. May change; branch on `code`."
-              },
-              "status": {
-                "type": "integer"
-              },
-              "code": {
-                "type": "string",
-                "description": "Machine-readable reason. New codes can be added."
-              },
-              "request_id": {
-                "type": "string"
               }
             }
           }

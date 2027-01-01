@@ -90,6 +90,7 @@ All errors use the standard envelope (see Errors). `code` is the machine-readabl
 | 404 | `not_found` | Unknown unit, another partner's unit, outside a scoped key's properties, or the unit is unlisted. |
 | 422 | `showings_not_enabled` | Showings are off for the partner or on the listing template, the unit has no listing template, or Boom can't work out the property's time zone. |
 | 422 | `unit_on_waitlist` | The unit is on the waitlist. |
+| 422 | `showings_paused` | The unit's showings are paused with no resume date. |
 | 429 | `rate_limited` | Partner API rate limit (see Rate limits). |
 
 ## Listing sites
@@ -103,7 +104,7 @@ Authorization: Bearer lsk_...
 
 - **Key.** Boom staff issue each listing site its own key. Boom can revoke it at any time, and it stops working immediately. It only works on the listing site endpoints; it cannot reach any Partner API data, and Partner API tokens don't work here. A missing, invalid or revoked key returns 401 `unauthenticated`.
 - **Which units.** Only listings currently in your site's Boom feed, at any Boom partner. Any other listing (unchecked by the partner, over your site's rent cap, removed from the feed, or nonexistent) returns 404 `not_found`, and the response never says whether it exists elsewhere in Boom.
-- **Identifier.** `listing_id` is the `id` of the `<Listing>` element in your feed, the same ID you send back with each lead.
+- **Identifier.** `listing_id` is the `id` of the `<Listing>` element in your feed (in the Apartments.com feed, its `<ListingID>` element), the same ID you send back with each lead.
 - **Request, response and errors** are the same as above, with `listing_id` (a number) in place of `unit_id`.
 - **Sites that book tours** can also send `tour_type`, and get 404 for a home that can't be booked. See below.
 - **Rate limit.** 600 requests per minute per key. Over the limit returns 429 `rate_limited` with `Retry-After`. Repeated requests with an invalid key (30 in a minute from one IP) are also throttled.
@@ -117,7 +118,7 @@ A site whose renters book tours on the site itself (for example Apartments.com) 
 2. `GET /listing_sites/v1/listings/{listing_id}/showing_availability?tour_type=in_person`: the open times.
 3. `POST /listing_sites/v1/listings/{listing_id}/tours`: book one.
 
-A home can be booked while it is in your Boom feed, showings and tour scheduling are on for it, it is not on the waitlist, and its showings are not paused without a resume date. Anything else returns 404 `not_found` on requests 2 and 3, the same answer as for a home that does not exist.
+A home can be booked while it is in your Boom feed (for Apartments.com, the single family feed only), showings and tour scheduling are on for it, it is not on the waitlist, its showings are not paused without a resume date, and it has no lockbox marked inactive. Anything else returns 404 `not_found` on requests 2 and 3, the same answer as for a home that does not exist.
 
 ### List bookable homes
 
@@ -173,7 +174,7 @@ Content-Type: application/json
 }
 ```
 
-A new booking returns 201. The same booking sent again (same home and `start`, same email or phone) returns the first one with 200, so it is safe to repeat a request that timed out.
+A new booking returns 201. The same booking sent again (same home and `start`, same email or phone) returns the first one with 200 while that tour is upcoming and not canceled, so it is safe to repeat a request that timed out. After a cancellation, the same request books the time again if it is still open.
 
 ### Confirmed or pending
 
@@ -198,7 +199,8 @@ A pending tour can still be declined or expire. Renters change or cancel through
 | 422 | `tour_type_not_offered` | The home offers the other tour type. |
 | 422 | `renter_not_allowed` | "This renter can't book this tour online." No reason is given. |
 | 422 | `booking_failed` | Boom could not book the tour. |
-| 429 | `rate_limited` | Over 60 bookings, or 600 requests in total, per minute per key. |
+| 429 | `rate_limited` | Over 60 booking requests, or 600 requests in total, per minute per key. |
 | 503 | `booking_disabled` | Boom turned booking off for your site. The list and open times keep working. |
+| 503 | `request_timeout` | The request took too long. The tour may have been booked: send the same request again. |
 
-Nothing is booked when an error is returned.
+Nothing is booked when one of these errors is returned, except `request_timeout`. After a `request_timeout`, a 500 or no response at all, the tour may have been booked: send the same request again.
